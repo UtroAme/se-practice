@@ -45,6 +45,12 @@ export default function App() {
 
   const room = ROOMS.find(r => r.id === roomId)!;
 
+  function clearStale() {
+    setResult(null);
+    setReason(null);
+    setExplanation(null);
+  }
+
   function check() {
     setResult(null);
     setReason(null);
@@ -102,15 +108,15 @@ export default function App() {
       <h1>Smart Campus Room Availability</h1>
       <div className="row">
         <label>Room
-          <select value={roomId} onChange={e => setRoomId(e.target.value)}>
+          <select value={roomId} onChange={e => { setRoomId(e.target.value); clearStale(); }}>
             {ROOMS.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </label>
-        <label>Current time<input type="time" value={now} onChange={e => setNow(e.target.value)} /></label>
-        <label>Start<input type="time" value={start} onChange={e => setStart(e.target.value)} /></label>
-        <label>End<input type="time" value={end} disabled={endOfDay} onChange={e => setEnd(e.target.value)} /></label>
-        <label className="inline"><input type="checkbox" checked={endOfDay} onChange={e => setEndOfDay(e.target.checked)} /> Ends at 24:00</label>
-        <label className="inline"><input type="checkbox" checked={blocked} onChange={e => setBlocked(e.target.checked)} /> Room blocked</label>
+        <label>Current time<input type="time" value={now} onChange={e => { setNow(e.target.value); clearStale(); }} /></label>
+        <label>Start<input type="time" value={start} onChange={e => { setStart(e.target.value); clearStale(); }} /></label>
+        <label>End<input type="time" value={end} disabled={endOfDay} onChange={e => { setEnd(e.target.value); clearStale(); }} /></label>
+        <label className="inline"><input type="checkbox" checked={endOfDay} onChange={e => { setEndOfDay(e.target.checked); clearStale(); }} /> Ends at 24:00</label>
+        <label className="inline"><input type="checkbox" checked={blocked} onChange={e => { setBlocked(e.target.checked); clearStale(); }} /> Room blocked</label>
       </div>
       <button onClick={check}>Check availability</button>
       {error && <p className="error">{error}</p>}
@@ -129,7 +135,7 @@ export default function App() {
           <input type="checkbox" checked={simulateFailure} onChange={e => setSimulateFailure(e.target.checked)} /> Simulate API failure
         </label>
         {explainError && <p className="error">{explainError}</p>}
-        {explanation && explanation.ok && (
+        {explanation && 'explanation' in explanation && (
           <div className={`explanation ${explanation.source}`}>
             <p className="explanation-text">{explanation.explanation}</p>
             <p className="explanation-label">

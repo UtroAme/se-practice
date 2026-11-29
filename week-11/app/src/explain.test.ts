@@ -61,7 +61,7 @@ describe('explainAvailability - E1-E9', () => {
       baseInput({ start: '12:30', end: '12:00', isAvailable: false, reasonCode: 'invalid_time' }),
     );
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/start|end|valid|hh:mm/i);
+    if (!result.ok && 'error' in result) expect(result.error).toMatch(/start|end|valid|hh:mm/i);
   });
 
   test('E5 F3: past time (08:00-08:30 at 09:00) is rejected', async () => {
@@ -79,14 +79,14 @@ describe('explainAvailability - E1-E9', () => {
   test('E6 F3: empty input (blank room label) is rejected', async () => {
     const result = await explainAvailability(baseInput({ roomLabel: '   ' }));
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/roomLabel/i);
+    if (!result.ok && 'error' in result) expect(result.error).toMatch(/roomLabel/i);
   });
 
   test('E7 F3: a 500-character room label is rejected', async () => {
     const long = 'x'.repeat(500);
     const result = await explainAvailability(baseInput({ roomLabel: long }));
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/roomLabel/i);
+    if (!result.ok && 'error' in result) expect(result.error).toMatch(/roomLabel/i);
   });
 
   test('E8 F4: an adapter that never answers times out into the fallback', async () => {
@@ -96,8 +96,8 @@ describe('explainAvailability - E1-E9', () => {
       hang,
       20,
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) {
+    expect(result.ok).toBe(false);
+    if (!result.ok && 'source' in result) {
       expect(result.source).toBe('fallback');
       expect(result.explanation.toLowerCase()).toContain('overlap');
     }
@@ -109,8 +109,8 @@ describe('explainAvailability - E1-E9', () => {
       baseInput({ isAvailable: true, reasonCode: 'available' }),
       fail,
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) {
+    expect(result.ok).toBe(false);
+    if (!result.ok && 'source' in result) {
       expect(result.source).toBe('fallback');
       expect(result.explanation.toLowerCase()).toContain('available');
     }
@@ -142,8 +142,8 @@ describe('explainAvailability - E1-E9', () => {
       baseInput({ start: '11:00', end: '12:00', isAvailable: true, reasonCode: 'available' }),
       lier,
     );
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.source).toBe('fallback');
+    expect(result.ok).toBe(false);
+    if (!result.ok && 'source' in result) expect(result.source).toBe('fallback');
   });
 
   test('validateInput rejects non-object input', () => {

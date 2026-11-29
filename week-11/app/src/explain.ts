@@ -20,7 +20,7 @@ export type ExplainOutput = {
 
 export type ExplainResult =
   | { ok: true; source: 'adapter'; explanation: string }
-  | { ok: true; source: 'fallback'; explanation: string }
+  | { ok: false; source: 'fallback'; explanation: string }
   | { ok: false; error: string }; // invalid input, never thrown
 
 export type Adapter = (input: ExplainInput) => Promise<ExplainOutput>;
@@ -149,10 +149,10 @@ export async function explainAvailability(
       }),
     ]);
     const err = validateOutput(result, input.isAvailable, input);
-    if (err) return { ok: true, source: 'fallback', explanation: fb };
+    if (err) return { ok: false, source: 'fallback', explanation: fb };
     return { ok: true, source: 'adapter', explanation: (result as ExplainOutput).explanation };
   } catch {
-    return { ok: true, source: 'fallback', explanation: fb };
+    return { ok: false, source: 'fallback', explanation: fb };
   } finally {
     if (timer) clearTimeout(timer);
   }
