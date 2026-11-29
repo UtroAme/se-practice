@@ -8,6 +8,13 @@ button { margin-top: 1rem; padding: 0.6rem 1.2rem; border: 0; border-radius: 8px
 .available { color: #2f8f84; }
 .unavailable { color: #c0392b; }
 .error { color: #c0392b; margin-top: 0.75rem; }
+.explain-block { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e3e8ef; }
+.explain-btn { background: #2f8f84; }
+.explain-btn:disabled { background: #9bb4ad; cursor: not-allowed; }
+.explanation { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 8px; background: #eef6f4; border-left: 3px solid #2f8f84; }
+.explanation.fallback { background: #fff4e6; border-left-color: #e08a3c; }
+.explanation-text { margin: 0 0 0.4rem 0; }
+.explanation-label { margin: 0; font-size: 0.78rem; color: #5b6b7b; font-style: italic; }
 @media (max-width: 480px) {
   .page { margin: 0; border-radius: 0; }
   .row { flex-direction: column; }

@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { canBook } from './booking';
-
-// Starter for students with no Week 06 project. The availability decision lives INSIDE this
-// component on purpose: Task 1 of Practice #07 is to extract it into src/booking.ts as
-// canBook({ start, end, now, blocked, bookings }) without changing what the page does.
+import { canBook, availabilityReason } from './booking';
+import type { ReasonCode } from './booking';
+import { explainAvailability, mockAdapter } from './explain';
+import type { ExplainResult, Adapter } from './explain';
 
 type Interval = { start: number; end: number };
 type Room = { id: string; name: string; blocked: boolean; bookings: Interval[] };
@@ -19,6 +18,15 @@ const toMinutes = (value: string) => {
 };
 const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
+const REASON_LABEL: Record<ReasonCode, string> = {
+  available: 'Available',
+  invalid_time: 'Invalid time',
+  past_time: 'Past time',
+  too_long: 'Too long',
+  room_blocked: 'Room blocked',
+  overlap: 'Overlap',
+};
+
 export default function App() {
   const [roomId, setRoomId] = useState('a101');
   const [now, setNow] = useState('09:00');
@@ -27,12 +35,21 @@ export default function App() {
   const [end, setEnd] = useState('12:00');
   const [endOfDay, setEndOfDay] = useState(false);
   const [result, setResult] = useState<boolean | null>(null);
+  const [reason, setReason] = useState<ReasonCode | null>(null);
   const [error, setError] = useState('');
+
+  const [explanation, setExplanation] = useState<ExplainResult | null>(null);
+  const [explainError, setExplainError] = useState('');
+  const [explaining, setExplaining] = useState(false);
+  const [simulateFailure, setSimulateFailure] = useState(false);
 
   const room = ROOMS.find(r => r.id === roomId)!;
 
   function check() {
     setResult(null);
+    setReason(null);
+    setExplanation(null);
+    setExplainError('');
     if (!start || !now || (!end && !endOfDay)) {
       setError('Fill in the current time, the start and the end.');
       return;
@@ -42,12 +59,42 @@ export default function App() {
     const n = toMinutes(now);
     if (!(s < e)) {
       setError('The end time must be after the start time.');
-    } else {
-      setError('');
+      return;
     }
+    setError('');
+    const r = availabilityReason({ start: s, end: e, now: n, blocked, bookings: room.bookings });
+    setReason(r);
+    setResult(canBook({ start: s, end: e, now: n, blocked, bookings: room.bookings }));
+  }
 
-    const ok = canBook({ start: s, end: e, now: n, blocked, bookings: room.bookings });
-    setResult(ok);
+  async function explain() {
+    setExplanation(null);
+    setExplainError('');
+    if (result === null || reason === null) {
+      setExplainError('Check availability first.');
+      return;
+    }
+    const startStr = start && start.length === 5 ? start : fmt(toMinutes(start));
+    const endStr = endOfDay ? '24:00' : (end && end.length === 5 ? end : fmt(toMinutes(end)));
+    const adapter: Adapter = simulateFailure
+      ? () => Promise.reject(new Error('simulated API failure'))
+      : mockAdapter;
+    setExplaining(true);
+    try {
+      const res = await explainAvailability(
+        {
+          roomLabel: room.name,
+          start: startStr,
+          end: endStr,
+          isAvailable: result,
+          reasonCode: reason,
+        },
+        adapter,
+      );
+      setExplanation(res);
+    } finally {
+      setExplaining(false);
+    }
   }
 
   return (
@@ -68,8 +115,30 @@ export default function App() {
       <button onClick={check}>Check availability</button>
       {error && <p className="error">{error}</p>}
       {result !== null && (
-        <p className={`result ${result ? 'available' : 'unavailable'}`}>{result ? 'Available' : 'Unavailable'}</p>
+        <p className={`result ${result ? 'available' : 'unavailable'}`}>
+          {result ? 'Available' : 'Unavailable'}
+          {reason && reason !== 'available' ? ` — ${REASON_LABEL[reason]}` : ''}
+        </p>
       )}
+
+      <div className="explain-block">
+        <button className="explain-btn" onClick={explain} disabled={explaining || result === null}>
+          {explaining ? 'Explaining…' : 'Explain availability'}
+        </button>
+        <label className="inline">
+          <input type="checkbox" checked={simulateFailure} onChange={e => setSimulateFailure(e.target.checked)} /> Simulate API failure
+        </label>
+        {explainError && <p className="error">{explainError}</p>}
+        {explanation && explanation.ok && (
+          <div className={`explanation ${explanation.source}`}>
+            <p className="explanation-text">{explanation.explanation}</p>
+            <p className="explanation-label">
+              Generated explanation ({explanation.source === 'fallback' ? 'fallback' : 'mock'}), not a booking decision
+            </p>
+          </div>
+        )}
+      </div>
+
       <h2>Existing bookings</h2>
       <ul>{room.bookings.length ? room.bookings.map((b, i) => <li key={i}>{fmt(b.start)}–{fmt(b.end)}</li>) : <li>none</li>}</ul>
     </main>

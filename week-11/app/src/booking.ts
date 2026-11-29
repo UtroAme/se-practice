@@ -2,19 +2,38 @@
 // Copy the whole canBook function below over the canBook in your own app/src/booking.ts,
 // keep everything else in your file, commit, and run your Week 07 suite.
 
-export function canBook({ start, end, now, blocked, bookings }: {
+export type Interval = { start: number; end: number };
+
+export type BookingRequest = {
   start: number;
   end: number;
   now: number;
   blocked: boolean;
-  bookings: { start: number; end: number }[];
-}): boolean {
-  if (!(0 <= start && start < end && end <= 1440)) return false;
-  if (!(start > now)) return false;
-  if (end - start > 120) return false;
-  if (blocked) return false;
+  bookings: Interval[];
+};
+
+// The six reason codes, exactly as spelled in the Week 11 README 3.1.
+export type ReasonCode =
+  | 'invalid_time'
+  | 'past_time'
+  | 'too_long'
+  | 'room_blocked'
+  | 'overlap'
+  | 'available';
+
+// Single source of truth for the rules. `canBook` delegates here so the rules
+// live in one place, but its observable behaviour is unchanged.
+export function availabilityReason({ start, end, now, blocked, bookings }: BookingRequest): ReasonCode {
+  if (!(0 <= start && start < end && end <= 1440)) return 'invalid_time';
+  if (!(start > now)) return 'past_time';
+  if (end - start > 120) return 'too_long';
+  if (blocked) return 'room_blocked';
   for (const b of bookings) {
-    if (start < b.end && end > b.start) return false;
+    if (start < b.end && end > b.start) return 'overlap';
   }
-  return true;
+  return 'available';
+}
+
+export function canBook(req: BookingRequest): boolean {
+  return availabilityReason(req) === 'available';
 }
