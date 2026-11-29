@@ -104,13 +104,13 @@ One row per field. **Validation** is what you reject, and how.
 ### 3.3 Acceptance criteria and failure behaviour
 
 F1–F5 (README §3.4), then what the student sees in each failure:
+
+<!-- Write below this line -->
 F1 Existing availability and overlap rules remain unchanged.
 F2 The explanation agrees with the deterministic result; no invented booking details.
 F3 Empty, malformed or overly long input is rejected.
 F4 API timeout, error or unavailable key produces a safe fallback.
 F5 A user can distinguish generated explanation from confirmed booking status.
-
-<!-- Write below this line -->
 
 | Failure | What the student sees |
 | --- | --- |
@@ -316,7 +316,7 @@ Where it ran, how you made sure it could not edit, and what you gave it (the dif
 `AGENTS.md`, the criteria):
 
 <!-- Write below this line -->
-There is no AGENTS.md because this project started from week-08.
+The review was performed by Qoder (Qwen3.8-Flash) in a read-only chat mode. I provided the reviewer with the full `git diff` of the `src` folder, the complete code of `explain.ts` and `App.tsx`, and the acceptance criteria (F1-F5). I explicitly noted that there is no AGENTS.md because this project started from week-08. The assistant could not edit the files; `git status` showed no changes.
 
 ### 7.2 The review prompt and the answer
 
@@ -506,30 +506,34 @@ I manually checked that the UI status matches the deterministic checker (F5) and
 
 ### 8.1 The first fix
 
-**Finding:** V?
+**Finding:** V1
 
-**Why it is necessary:**
+**Why it is necessary:** The `ok` field in `ExplainResult` was always `true`, even when the fallback was returned. This meant the UI could not distinguish between a successful explanation and a failed one.
 
-**What I rejected from the assistant's proposal, and why:**
+**What I rejected from the assistant's proposal, and why:** The reviewer suggested deleting the `ok` field entirely. I rejected this because keeping it and setting it to `false` on failure allows future callers to handle the fallback correctly.
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+- if (err) return { ok: true, source: 'fallback', explanation: fb };
++ if (err) return { ok: false, source: 'fallback', explanation: fb };
+- } catch { return { ok: true, source: 'fallback', explanation: fb }; }
++ } catch { return { ok: false, source: 'fallback', explanation: fb }; }
 ```
 
 ### 8.2 The second fix
 
-**Finding:** V?
+**Finding:** V4
 
-**Why it is necessary:**
+**Why it is necessary:**  When a user changed the time or room inputs without re-checking, the old status and explanation remained on the screen, causing a mismatch between the displayed times and the generated explanation.
 
-**What I rejected from the assistant's proposal, and why:**
+**What I rejected from the assistant's proposal, and why:** The reviewer suggested using a complex signature hash. I rejected this because simply clearing the state on input change is much simpler and achieves the same result.
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+- <input onChange={(e) => setStart(e.target.value)} />
++ <input onChange={(e) => { setStart(e.target.value); setResult(null); setReason(null); setExplanation(null); }} />
 ```
 
 ### 8.3 The final run
@@ -538,16 +542,25 @@ The real output of the **full** suite after both fixes: the old booking tests an
 together. Every test must pass.
 
 ```text
-(paste here)
+ RUN  v3.2.4 C:/Users/user/Desktop/kbtu/se-practice/week-11/app
+
+ ✓ src/booking.test.ts (19 tests) 3ms
+ ✓ src/explain.test.ts (15 tests) 39ms
+
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+   Start at  15:30:00
+   Duration  430ms
 ```
 
 ### 8.4 Ready for demonstration?
 
-**Ready:** yes / no
+**Ready:** yes 
 
 **What remains unresolved:**
 
 <!-- Write below this line -->
+ All tests pass and the UI correctly handles the fallback. The only unresolved item is full accessibility support (e.g., adding aria-live regions for screen readers), which was out of scope for this task.
 
 ---
 
@@ -572,3 +585,5 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
      because the timeout was never armed; V1 was confirmed by a test that failed before the fix." -->
 
 <!-- Write your reflection below this line -->
+
+Bolt generated the `explain.ts` module and modified `App.tsx`. I verified every file and accepted the mock adapter, which successfully uses the deterministic `reasonCode` from `booking.ts`. During the review, Qwen found that the `ExplainResult.ok` field was always returning true (V1). I confirmed this by checking the fallback paths in the code and fixed it by returning `false` on failures. I also fixed V4, where input changes didn't clear the old explanation state. The test case E8 is crucial because it uses a fake adapter that never resolves, proving that the 2000ms timeout safely forces the fallback text without hanging the UI.
