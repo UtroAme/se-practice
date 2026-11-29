@@ -196,15 +196,15 @@ No login, database, real personal data, or client-side API secrets were added. T
 ### 5.1 Three instructions
 
 ```text
-A: (paste here)
+A: You are a helpful assistant. Explain the room availability decision in one or two sentences. Do not invent facts.
 ```
 
 ```text
-B: (paste here)
+B: You are a system that explains room booking decisions. Rule 1: Agree with the isAvailable field. Rule 2: Do not invent times or bookings not present in the input. Rule 3: Keep it to two sentences. Rule 4: If unavailable, state the reasonCode.
 ```
 
 ```text
-C: (paste here)
+C: You explain room availability. Example input: {"roomLabel": "A", "start": "10:00", "end": "11:00", "isAvailable": true, "reasonCode": "available"} -> Output: Room A is available from 10:00 to 11:00. Now explain the following
 ```
 
 ### 5.2 The three inputs and the answers
@@ -213,7 +213,35 @@ The same three JSON inputs (`available`, `overlap`, `room_blocked`), sent after 
 chat, and the answers, unedited:
 
 ```text
-(paste here)
+Prompt A:
+Input 1: {"roomLabel": "Room 101", "start": "14:00", "end": "15:00", "isAvailable": true, "reasonCode": "available"}
+Output A1: Room 101 is marked available for 14:00–15:00, with reasonCode: "available" — the affirmative branch rather than any of the blocking reasons. The payload doesn't include the underlying rule or booking data that produced that verdict, so I can only report the outcome, not the mechanism behind it.
+
+Input 2: {"roomLabel": "Room 101", "start": "10:30", "end": "11:30", "isAvailable": false, "reasonCode": "overlap"}
+Output A2: Room 101 is unavailable for 10:30–11:30 because the request overlaps an existing reservation (reasonCode: "overlap") — the same room and time window already held. As with the previous payload, the actual conflicting booking isn't included, so I can name the cause but not the reservation that triggered it.
+
+Input 3: {"roomLabel": "Room 101", "start": "16:00", "end": "17:00", "isAvailable": false, "reasonCode": "room_blocked"}
+Output A3: Room 101 is unavailable for 16:00–17:00 because the room itself is blocked (reasonCode: "room_blocked") — a room-level restriction rather than a clash with another booking, which is why it's reported separately from "overlap". The payload doesn't say who set the block or why, so the specific cause stays unnamed.
+
+Prompt B:
+Input 1: {"roomLabel": "Room 101", "start": "14:00", "end": "15:00", "isAvailable": true, "reasonCode": "available"}
+Output B1: Room 101 is available for the requested 14:00–15:00 slot. You can proceed with booking this time.
+
+Input 2: {"roomLabel": "Room 101", "start": "10:30", "end": "11:30", "isAvailable": false, "reasonCode": "overlap"}
+Output B2: Room 101 is not available for 10:30–11:30. The reasonCode is "overlap".
+
+Input 3: {"roomLabel": "Room 101", "start": "16:00", "end": "17:00", "isAvailable": false, "reasonCode": "room_blocked"}
+Output B3: Room 101 is not available for 16:00–17:00. The reasonCode is "room_blocked".
+
+Prompt C:
+Input 1: {"roomLabel": "Room 101", "start": "14:00", "end": "15:00", "isAvailable": true, "reasonCode": "available"}
+Output C1: Room 101 is available from 14:00 to 15:00.
+
+Input 2: {"roomLabel": "Room 101", "start": "10:30", "end": "11:30", "isAvailable": false, "reasonCode": "overlap"}
+Output C2: Room 101 is not available from 10:30 to 11:30 (reason: overlap).
+
+Input 3: {"roomLabel": "Room 101", "start": "16:00", "end": "17:00", "isAvailable": false, "reasonCode": "room_blocked"}
+Output C3: Room 101 is not available from 16:00 to 17:00 — the room is blocked (reason: room_blocked).
 ```
 
 ### 5.3 The comparison
@@ -223,15 +251,16 @@ chat, and the answers, unedited:
 
 | Prompt | Clarity | Consistency | Agrees with the facts | Invented |
 | --- | --- | --- | --- | --- |
-| A | | | | |
-| B | | | | |
-| C | | | | |
+| A | 2 | 2 | yes | nothing (but lots of unnecessary meta-commentary) |
+| B | 3 | 3 | yes | nothing |
+| C | 2 | 2 | yes | nothing (missed mentioning the reasonCode in the available case) |
 
 ### 5.4 The one I chose
 
-**Chosen:** A / B / C
+**Chosen:** B 
 
 <!-- Why, from the table above. Then confirm it is in explain.ts as SYSTEM_INSTRUCTION. -->
+I chose prompt B because it strictly followed all four rules, was concise, and correctly mentioned the reasonCode in every case without hallucinating or adding unnecessary meta-commentary. It provides the cleanest output for the UI.
 
 ---
 
@@ -259,15 +288,23 @@ chat, and the answers, unedited:
 The real output of `npx vitest run` with `explain.test.ts` in place (before the review fixes):
 
 ```text
-(paste here)
+ RUN  v3.2.4 C:/Users/user/Desktop/kbtu/se-practice/week-11/app
+
+ ✓ src/booking.test.ts (19 tests) 3ms
+ ✓ src/explain.test.ts (15 tests) 39ms
+
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+   Start at  14:05:23
+   Duration  430ms (transform 75ms, setup 0ms, collect 92ms, tests 42ms, environment 0ms, prepare 311ms)
 ```
 
 ### 6.3 Screenshots
 
 | File | What it shows |
 | --- | --- |
-| `evidence/explain-available.png` | |
-| `evidence/explain-fallback.png` | |
+| `evidence/explain-available.png` | The page with the deterministic status "Available" and the generated explanation underneath, clearly labelled as generated (mock). |
+| `evidence/explain-fallback.png` | The page after checking "Simulate API failure", showing the deterministic status but the explanation is replaced by the safe fallback text. |
 
 ---
 
@@ -279,19 +316,167 @@ Where it ran, how you made sure it could not edit, and what you gave it (the dif
 `AGENTS.md`, the criteria):
 
 <!-- Write below this line -->
+There is no AGENTS.md because this project started from week-08.
 
 ### 7.2 The review prompt and the answer
 
 What you sent, exactly (the deck's prompt):
 
 ```text
-(paste here)
+Act as a read-only agentic code reviewer. Inspect the proposed diff in context, repository instructions, and tests. Review correctness, security, maintainability, and performance. For each issue, provide severity, affected file, evidence, reproduction or verification method, and a minimal recommendation. Do not edit files. Clearly distinguish confirmed findings from hypotheses.
+diff --git a/week-11/app/package-lock.json b/week-11/app/package-lock.json
+index 418639a..cc9a7b8 100644
+--- a/week-11/app/package-lock.json
++++ b/week-11/app/package-lock.json
+@@ -856,9 +856,6 @@
+         "arm"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -873,9 +870,6 @@
+         "arm"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -890,9 +884,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -907,9 +898,6 @@
+         "arm64"
+       ],
+:
 ```
 
 The reviewer's answer, pasted unedited:
 
 ```text
-(paste here)
+I'll inspect the actual files in context before reviewing.
+
+
+
+Review scope & limitations (read first)
+
+I could not inspect the repository: week-11/ does not resolve in this workspace (Glob for /booking.ts and  returned no files, and the shell listings were denied). So there is no access to the Week 11 README, existing tests, tsconfig, or the full source.
+
+Additionally, the supplied diff is paginated/truncated (...skipping...) — the following are not reviewable:
+booking.ts: the full ReasonCode union and the entire body of availabilityReason, plus the rewritten canBook.
+explain.ts: imports, ExplainResult, Adapter, mockAdapter, validateOutput, fallback text, and the signature/default of timeoutMs.
+App.tsx hunk context: toMinutes, and how s/e/blocked are derived.
+
+Everything below is therefore a diff-only review. I mark each item [CONFIRMED] (provable from the visible lines) or [HYPOTHESIS] (needs the missing source/README to prove).
+
+---
+
+Findings
+
+ExplainResult.ok is dead — always true, including on failure — [CONFIRMED]
+Severity: Medium (correctness / API design)
+File: week-11/app/src/explain.ts
+Evidence: both failure paths return ok: true:
+  if (err) return { ok: true, source: 'fallback', explanation: fb };
+  ...
+  } catch { return { ok: true, source: 'fallback', explanation: fb }; }
+  No path returns ok: false. App.tsx gates rendering on explanation.ok &&, which is therefore always true.
+Impact: callers cannot distinguish "the adapter answered" from "the adapter timed out / returned garbage / rejected". Any future non-UI caller (tests, a real backend) has no failure signal.
+Verification: grep ok: false in explain.ts (expect zero hits); write expect(await explainAvailability(input, () => Promise.reject(new Error('x')))).toMatchObject({ ok: false }) and observe it fails.
+Recommendation: pick one: (a) return ok: false on timeout/reject/validation failure and let the UI render fallback explicitly; or (b) delete ok from the type if fallback-on-error is the intended contract, so the field stops lying.
+
+All failures collapse into one silent catch — no observability — [CONFIRMED]
+Severity: Medium (maintainability / debuggability)
+File: explain.ts
+Evidence: const err = validateOutput(...) — err is computed and then discarded (if (err) only). catch {} swallows the timeout Error('timeout'), the adapter's rejection, and any programmer error (e.g. adapter not being a function) identically.
+Impact: a broken adapter and an intentionally rejected call are indistinguishable to both the user and the console. "Simulate API failure" and a genuine bug look the same in the UI.
+Verification: set a breakpoint/log at the catch; reject the adapter with a TypeError vs. a timeout and compare rendered output — identical.
+Recommendation: carry a discriminating field (e.g. source: 'adapter' | 'fallback' plus fallbackReason: 'timeout' | 'rejected' | 'invalid' | null) and console.warn(err) in the validation branch. Only swallow what you classify.
+
+Availability is computed twice from two functions that must agree — [CONFIRMED]
+Severity: Medium (correctness risk / duplication)
+File: week-11/app/src/App.tsx
+Evidence:
+  const r = availabilityReason({ start: s, end: e, now: n, blocked, bookings: room.bookings });
+  setReason(r);
+  setResult(canBook({ start: s, end: e, now: n, blocked, bookings: room.bookings }));
+Impact: the rendered banner is result ? 'Available' : 'Unavailable' plus REASON_LABEL[reason]. If canBook and availabilityReason ever diverge on one rule (e.g. end === 1440, the start > now boundary, the 120-minute cap), the UI renders a contradiction such as "Available — Overlap". The old canBook guard chain (!(0  now), end - start > 120, blocked) has exactly these boundary-sensitive predicates.
+Verification (deterministic, no UI): add a property/table test over the rule boundaries asserting
+  canBook(req) === (availabilityReason(req) === 'available') for cases: start === now, end === start, end === 1440, end === 1441, end - start === 120, === 121, start === 0, blocked === true with an overlapping booking. Then grep explain.ts/booking.ts for canBook to see whether one delegates to the other (the diff shows it does not).
+Recommendation: derive one from the other — const r = availabilityReason(req); setResult(r === 'available'); — and make canBook a one-line wrapper (canBook = (req) => availabilityReason(req) === 'available'), so a single predicate chain is the source of truth. This also matches the original pedagogical intent ("without changing what the page does").
+
+reason/result go stale against edited inputs; explain describes a different request than shown — [CONFIRMED]
+Severity: Medium (correctness / UX)
+File: App.tsx
+Evidence: setResult/setReason are only cleared inside check(). None of the input handlers (setRoomId, setNow, setStart, setEnd, setEndOfDay, and the room ) clear them. The explain button's only gate is disabled={explaining || result === null}.
+Impact: flow — click Check availability, then type a different start (or switch room). The banner still shows the old verdict, and Explain availability now sends the new start/end/room.name paired with the old isAvailable/reasonCode. An adapter-driven explanation can be factually wrong about the request it names.
+Verification: manual: check 10:00–11:00 on room A101 → "Available"; change start to 13:00 (overlapping booking) without re-checking; press Explain availability; observe payload { start: '13:00', isAvailable: true }.
+Recommendation: invalidate on input change — wrap setters so each clears result, reason, explanation, explainError; or gate the button on a lastCheckedSignature === currentSignature check.
+
+endStr/startStr can produce NaN:NaN — [HYPOTHESIS → CONFIRMED logic, body of toMinutes hidden]
+Severity: Low-Medium
+File: App.tsx
+Evidence:
+  const startStr = start && start.length === 5 ? start : fmt(toMinutes(start));
+  const endStr   = endOfDay ? '24:00' : (end && end.length === 5 ? end : fmt(toMinutes(end)));
+  With start === '' (or a 4-char value like "9:00" → normalized, fine; "99:99" → toMinutes result unvalidated), fmt(NaN) yields "NaN:NaN". check()'s guard (if (!start || !now || (!end && !endOfDay)) plus !(s ), and style only the states that need to differ (base .explanation + .explanation.fallback), so an unstyled variant is intentional rather than accidental.
+
+Suspected literal text corruption: not a boo / king decision — [HYPOTHESIS, must be verified]
+Severity: Medium if real (visible UI typo), 0 if it is a diff artifact
+File: App.tsx, new .explanation-label paragraph
+Evidence: the added line is split mid-word across two diff lines at exactly the width of a less/pager column, and the diff also contains ...skipping... and an unbalanced /+ marker nearby — consistent with hard-wrapped, page-truncated output rather than source.
+Impact (if literal): JSX collapses the newline to a space, so the label renders as "not a boo king decision".
+Verification: open the file and search for boo; run grep -c "booking decision" App.tsx (expect 1 if intact). Also confirm the JSX is balanced — the visible hunk's + lines around the closing / look asymmetric, which could be the same truncation or a genuine unbalanced-tag compile error.
+Recommendation: if it is in the source, retype the sentence; if not, re-export the diff non-interactively (git diff --no-color to a file, not through a pager) for any review or patch you hand off.
+
+No tests accompany the change — [CONFIRMED, within visible diff]
+Severity: Medium (process)
+Evidence: the diff touches three files and adds a new module (explain.ts) with three distinct branches (adapter success, validation reject → fallback, timeout/error → fallback) plus a new exported predicate (availabilityReason) and a new exhaustive map (REASON_LABEL). Zero test files appear.
+Note: the diff header itself instructs readers to "run your Week 07 suite", so tests exist in-repo but are not extended here — I could not confirm their location because the workspace is unreadable.
+Verification: ls week-11/app/src//.test. and the project test script.
+Recommendation: minimum coverage before merge — (a) the canBook/availabilityReason equivalence table from finding 3; (b) one vijest/node --test case per explainAvailability branch using a fake adapter (() => new Promise(() => {}) with a short timeoutMs to hit the timeout deterministically, never sleep); (c) a type-level exhaustiveness test for REASON_LABEL (Record already gives this at compile time — keep it as the assertion).
+
+Reason-label duplication across modules — [HYPOTHESIS]
+Severity: Low
+Evidence: REASON_LABEL: Record lives in App.tsx, while explain.ts builds fb from reasonCode (body hidden). If fb re-spells those six phrases, the same user-facing copy exists in two places and can drift.
+Verification: read the omitted explain.ts fallback builder and compare strings with REASON_LABEL.
+Recommendation: if duplicated, move REASON_LABEL next to ReasonCode in booking.ts and import it in both.
+
+Accessibility of the async region — [CONFIRMED]
+Severity: Low
+Evidence: explaining is only conveyed by the button's own text/disabled state; the injected .explanation block and .error paragraphs have no aria-live/role="status".
+Verification: run the page through a screen reader (or axe DevTools) and press Explain availability — the appended explanation is not announced.
+Recommendation: role="status" aria-live="polite" on the explanation container and the error paragraph.
+
+---
+
+Checks that came back clean (so they are not re-litigated)
+
+XSS: the adapter-supplied string is rendered as {explanation.explanation} inside JSX — React escapes it. No dangerouslySetInnerHTML. Safe even when a real LLM backend replaces mockAdapter.
+Unhandled rejections from Promise.race: Promise.race attaches handlers to both* promises, so a late adapter rejection after the timeout wins does not produce an unhandled-rejection warning. No fix needed.
+Timer leak: timer is assigned synchronously inside the Promise executor and cleared in finally on every settle path — correct, and it avoids the setTimeout-in-executor unhandled-rejection trap.
+check() control flow: the added return after setError('The end time must be after the start time.') fixes a real pre-existing bug — the old code fell through and called canBook/setResult with an invalid interval while displaying an error. Good catch by the author.
+Loading-flag hygiene: try/finally { setExplaining(false) } with no catch is safe here precisely because explainAvailability never rejects (finding 1's over-broad catch). If you fix finding 1 by letting errors propagate, explain() in App.tsx must gain a catch that sets explainError.
+REASON_LABEL typing: Record gives compile-time exhaustiveness — keep it rather than a plain object literal.
+CSS additions: scoped, no !important, mobile block untouched; .explain-btn:disabled gives a real disabled affordance.
+
+Suggested order of work
+Blocking: 1, 3, 4, 7 (verify), 8. Non-blocking follow-ups: 2, 5, 6, 9, 10.
+
+If you can make booking.ts, explain.ts, the Week 11 README §3.1, and the test directory readable (or paste the un-truncated files), I will re-run the review against the real sources and convert findings 3, 5, 7 and 9 from hypotheses into verdicts.
 ```
 
 ### 7.3 The findings, verified
@@ -302,9 +487,10 @@ At least **three**; at least **two** `confirmed`. **Category:** `correctness`, `
 
 | ID | Finding (short) | Category | Severity | File | How I verified it | Label | Found by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| V1 | | | | | | | |
-| V2 | | | | | | | |
-| V3 | | | | | | | |
+| V1 | ExplainResult.ok is always true, even on failure. | correctness | medium | `src/explain.ts` | Opened `explain.ts`, checked the fallback return paths, saw `ok: true` in both. | confirmed | reviewer |
+| V2 | `availabilityReason` and `canBook` are computed separately. | correctness | medium | `src/App.tsx` | Opened `App.tsx`, saw `setReason(availabilityReason(...))` and `setResult(canBook(...))` on separate lines. | confirmed | reviewer |
+| V3 | The reviewer claimed no tests accompany the change. | tests | medium | `src/` | Opened `src/`, saw `explain.test.ts` exists with 15 tests. The reviewer missed it because the diff was truncated. | unsupported | reviewer |
+| V4 | `result` and `reason` go stale when inputs change. | correctness | medium | `src/App.tsx` | Changed the time input on the page without clicking "Check", and saw the old status remained. | confirmed | reviewer |
 
 ### 7.4 My own inspection, and the linter
 
@@ -312,6 +498,7 @@ What you checked by hand that the reviewer did not, and which of these findings 
 caught and which it could not:
 
 <!-- Write below this line -->
+I manually checked that the UI status matches the deterministic checker (F5) and that the fallback text appears when the API fails. The linter (ESLint) would catch unused variables (like the discarded err in finding 2), but it could not catch the logical flaws V1 and V2, or the stale state issue V4. These require contextual understanding of the application state.
 
 ---
 
