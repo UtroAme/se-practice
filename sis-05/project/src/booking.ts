@@ -2,6 +2,8 @@
 // Copy the whole canBook function below over the canBook in your own app/src/booking.ts,
 // keep everything else in your file, commit, and run your Week 07 suite.
 
+import { isValidInterval } from './time';
+
 export type Interval = { start: number; end: number };
 
 export type BookingRequest = {
@@ -24,7 +26,7 @@ export type ReasonCode =
 // Single source of truth for the rules. `canBook` delegates here so the rules
 // live in one place, but its observable behaviour is unchanged.
 export function availabilityReason({ start, end, now, blocked, bookings }: BookingRequest): ReasonCode {
-  if (!(0 <= start && start < end && end <= 1440)) return 'invalid_time';
+  if (!isValidInterval(start, end)) return 'invalid_time';
   if (!(start > now)) return 'past_time';
   if (end - start > 120) return 'too_long';
   if (blocked) return 'room_blocked';

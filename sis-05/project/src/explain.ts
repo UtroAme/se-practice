@@ -3,6 +3,7 @@
 // When the adapter fails or times out, a deterministic fallback is shown instead.
 
 import type { ReasonCode } from './booking';
+import { toMinutes, isValidInterval } from './time';
 
 // --- The contract (README 3.2) -------------------------------------------------
 
@@ -43,11 +44,6 @@ export const FALLBACK_TIMEOUT_MS = 2000;
 
 const HH_MM = /^\d{2}:\d{2}$/;
 
-function toMinutes(value: string): number {
-  const [h, m] = value.split(':').map(Number);
-  return h * 60 + m;
-}
-
 export function validateInput(input: unknown): ExplainInput | { error: string } {
   if (typeof input !== 'object' || input === null) return { error: 'input must be an object' };
   const r = input as Record<string, unknown>;
@@ -58,7 +54,7 @@ export function validateInput(input: unknown): ExplainInput | { error: string } 
   if (typeof r.end !== 'string' || !HH_MM.test(r.end)) return { error: 'end must be "HH:MM"' };
   const sm = toMinutes(r.start);
   const em = toMinutes(r.end);
-  if (!(0 <= sm && sm < em && em <= 1440)) return { error: 'start must be before end, within the day' };
+  if (!isValidInterval(sm, em)) return { error: 'start must be before end, within the day' };
   if (typeof r.isAvailable !== 'boolean') return { error: 'isAvailable must be a boolean' };
   if (typeof r.reasonCode !== 'string' || !REASON_CODES.has(r.reasonCode as ReasonCode)) {
     return { error: 'reasonCode must be one of the six codes' };
