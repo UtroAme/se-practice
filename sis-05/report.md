@@ -1,8 +1,8 @@
 # SIS #05 — Report
 
-**Name:**
-**Group:**
-**Date:**
+**Name:** Tomiris Zhazykbayeva
+**Group:** CSCI-2208
+**Date:** 2026-12-03
 
 Fill in every section. **Do not delete, rename or renumber the headings.** The checker and the
 grader find your answers by them. You can add rows to any table, but never remove its header.
@@ -13,13 +13,14 @@ grader find your answers by them. You can add rows to any table, but never remov
 
 | | |
 | --- | --- |
-| Project (name, and what it does in one line) | |
-| Language and stack | |
-| Where it comes from (my own / Smart Campus / other: say what) | |
-| Baseline commit — the project brought in unchanged (§3 of the README) | |
-| Assistant (tool) | |
-| Exact model (with its version, or `not displayed`) | |
-| Where I ran the commands (my computer / Codespace / Bolt terminal / …) | |
+| Project (name, and what it does in one line) | Smart Campus Room Availability — checks whether a campus room can be booked for a time slot and explains the decision |
+| Language and stack | TypeScript; React 18, Vite 5, Vitest 3; Node.js |
+| Where it comes from (my own / Smart Campus / other: say what) | Smart Campus (the app from my `week-11/app`, copied unchanged) |
+| Baseline commit — the project brought in unchanged (§3 of the README) | `3965e3e` |
+| Assistant (tool) | Claude (claude.ai) |
+| Exact model (with its version, or `not displayed`) | Claude Opus 5.5 |
+| Where I ran the commands (my computer / Codespace / Bolt terminal / …) | my computer |
+
 
 ---
 
@@ -31,11 +32,12 @@ Real paths in `project/`.
 
 | Part | Where (paths) and what it does |
 | --- | --- |
-| Entry points | |
-| Modules | |
-| Dependencies (and where they are declared) | |
-| Tests | |
-| Build / run scripts | |
+| Entry points | `index.html` loads `src/main.tsx`, which mounts `<App />` from `src/App.tsx` |
+| Modules | `src/booking.ts` — booking rules (`availabilityReason` returns one of six reason codes, `canBook` returns true/false); `src/explain.ts` — explanation contract, input/output validation, `mockAdapter`, deterministic fallback, timeout; `src/App.tsx` — the UI form, result and explanation, hard-coded `ROOMS`; `src/index.css` — styles |
+| Dependencies (and where they are declared) | `package.json`: `react`, `react-dom`; dev: `vite`, `vitest`, `typescript`, `@vitejs/plugin-react`, `@types/react`, `@types/react-dom`; exact versions locked in `package-lock.json` |
+| Tests | `src/booking.test.ts` (19 tests for `canBook`), `src/explain.test.ts` (15 tests for `explainAvailability`), run with Vitest |
+| Build / run scripts | `package.json` scripts: `npm run dev` (Vite dev server), `npm run build` (`tsc && vite build`), `npm test` (`vitest run`), `npm run preview` |
+
 
 ### 2.2 Commands
 
@@ -44,16 +46,32 @@ At least three. **Kind:** `test`, `lint`, `type`, `build` or `run`. **Exists:** 
 
 | Command | Kind | Exists | Result | Note |
 | --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
+| `npm test` | test | yes | pass | 2 test files, 34 tests passed |
+| `npx tsc --noEmit` | type | yes | pass | no type errors |
+| `npm run lint` | lint | no | missing | `Missing script: "lint"`; no ESLint config in the project |
+| `npm run build` | build | yes | pass | Vite built `dist/` |
+| `npm run dev` | run | yes | pass | app opens at http://localhost:5173 |
 
 ### 2.3 Baseline output
 
 The **real** output of the baseline test run (or of running the program, if there were no tests):
 
 ```text
-(paste here)
+npm test  
+
+> smart-campus-availability@0.0.0 test
+> vitest run
+
+
+ RUN  v3.2.4 C:/Users/user/Desktop/kbtu/se-practice/sis-05/project
+
+ ✓ src/booking.test.ts (19 tests) 4ms
+ ✓ src/explain.test.ts (15 tests) 33ms
+
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+   Start at  13:17:30
+   Duration  531ms (transform 85ms, setup 0ms, collect 96ms, tests 37ms, environment 0ms, prepare 311ms)
 ```
 
 ### 2.4 Weaknesses and missing checks
@@ -63,9 +81,9 @@ it) or `assumption` (not yet shown).
 
 | # | Weakness or missing check | Evidence | Kind |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | The same time logic is written in several places: `"HH:MM"` → minutes conversion and the "start before end, inside the day" check. If one copy is changed, the other may not be, and the UI and the rules would disagree | `toMinutes` is defined in `src/App.tsx` line 15 and again in `src/explain.ts` line 46; the start/end check is in `src/booking.ts` line 27, `src/explain.ts` line 61 and `src/App.tsx` line 66 | fact |
+| 2 | Part of the code has no tests: the UI logic in `src/App.tsx` (time conversion, the `"24:00"` end-of-day case, the error messages) is never tested | only `src/booking.test.ts` and `src/explain.test.ts` exist; no test file imports `App.tsx` | fact |
+| 3 | Vulnerable dependencies: `npm audit` reports known vulnerabilities in the test and build tools (vitest, tinypool, esbuild via vite) | `npm audit` → `5 vulnerabilities (2 moderate, 1 high, 2 critical)`; `tinypool <=2.1.1 Severity: critical` | fact |
 
 ### 2.5 Acceptance criteria
 
@@ -73,9 +91,11 @@ Three to five things that must still be true after every change, and how you che
 
 | ID | Must remain true | How I check it (a test, a command, a step) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
+| AC1 | The booking rules give the same answers as now: a slot must be valid and inside the day, start after the current time, last at most 120 minutes, not be in a blocked room and not overlap a booking (touching at an edge is allowed); `canBook` never changes the bookings list | `npm test` — all 19 tests in `src/booking.test.ts` pass (T01–T14, X1–X2, AC5, BUG-A, BUG-B) |
+| AC2 | `canBook` returns `true` only when `availabilityReason` returns `'available'` | `npm test` — test `F1` in `src/explain.test.ts` passes |
+| AC3 | The explanation never changes the decision; when the adapter fails, times out or returns invalid text, the deterministic fallback is shown | `npm test` — tests `E1`–`E3`, `E8`, `E9` and the `F2` tests in `src/explain.test.ts` pass |
+| AC4 | Invalid input (blank or 60+ character room label, bad time, unknown reason code) is rejected with an error, never thrown | `npm test` — tests `E4`, `E6`, `E7` and the `validateInput` tests in `src/explain.test.ts` pass |
+| AC5 | The project type-checks and builds | `npx tsc --noEmit` reports no errors and `npm run build` finishes with `✓ built` |
 
 ---
 
@@ -85,9 +105,9 @@ Three to five things that must still be true after every change, and how you che
 
 | | |
 | --- | --- |
-| File (`project/AGENTS.md` or `project/CLAUDE.md`) | |
-| Created or improved? | |
-| Does the assistant load it by itself? (`yes` / `no, I pasted it` / `not sure, I pasted it`) | |
+| File (`project/AGENTS.md` or `project/CLAUDE.md`) | `project/AGENTS.md` |
+| Created or improved? | Created (the project had no agent instructions before) |
+| Does the assistant load it by itself? (`yes` / `no, I pasted it` / `not sure, I pasted it`) | no, I pasted it |
 
 ### 3.2 What it covers
 
@@ -95,13 +115,13 @@ Where each topic is in the file (the heading, or the line).
 
 | Topic | Where in the file |
 | --- | --- |
-| Purpose | |
-| Architecture | |
-| Setup | |
-| Safe commands | |
-| Coding conventions | |
-| Test expectations | |
-| Forbidden actions | |
+| Purpose | `## Purpose` |
+| Architecture | `## Architecture` (table of paths + data flow) |
+| Setup | `## Setup` (`npm ci`, `npm run dev`) |
+| Safe commands | `## Safe commands` (`npm ci`, `npm test`, `npx tsc --noEmit`, `npm run build`, `npm run dev`, `npm run preview`) |
+| Coding conventions | `## Coding conventions` |
+| Test expectations | `## Test expectations` |
+| Forbidden actions | `## Forbidden actions` (secrets, production deploy, destructive commands, unreviewed dependency changes, merge to main) |
 
 ---
 
@@ -111,22 +131,56 @@ Where each topic is in the file (the heading, or the line).
 
 <!-- One problem: the file and lines, and why it makes the code harder to change. Write below this line -->
 
+Time handling is duplicated in three files. `toMinutes` ("HH:MM" → minutes) is written twice: in `src/App.tsx` line 15 and in `src/explain.ts` line 46. The "start before end, inside the day" check is written three times: `src/booking.ts` line 27, `src/explain.ts` line 61 and `src/App.tsx` line 66 (where it is even weaker: only `s < e`). If the time format changes — for example, adding a time zone, or switching the input from 24-hour to AM/PM — every copy must be changed by hand. If one copy is missed, the UI, the explanation and the booking rules start to disagree, and the tests break or, worse, pass for one copy while another is wrong.
+
 ### 4.2 The pattern I evaluated
 
 <!-- Strategy, Adapter, or another you can name; what it would change for this problem. Write below this line -->
 
+**Strategy** is for interchangeable algorithms behind one interface (for example, several pricing rules chosen at runtime). Our problem is not several algorithms but one piece of logic copied in several places, so Strategy would only add classes and would not remove a single copy.
+
+**Adapter** fits better: a small module that converts between the UI's format (`"HH:MM"` strings from `<input type="time">`) and the format the booking rules use (minutes from midnight), plus the one shared interval check. All three files then use this one adapter instead of their own conversions. Honestly, this is a light form of Adapter — mostly extracting the shared code into one place — but it targets exactly the located problem.
+
 ### 4.3 My decision, before and after
 
-**Decision:** applied / not warranted
+**Decision:** applied
 
 <!-- Why, and the structure before and after (functions, modules, or a diagram in a code block). Write below this line -->
+
+I applied one focused refactoring: a new module `src/time.ts` with `toMinutes`, `fmt` and `isValidInterval`. `App.tsx`, `explain.ts` and `booking.ts` now import from it, and their own copies were deleted (3 files: 13 lines removed, 7 added). A future format change (time zone, AM/PM) now happens in one file. No rule changed: `availabilityReason` returns the same codes for the same input, and all old tests pass unchanged. I also added `src/time.test.ts` (3 tests) for the new module.
+
+```text
+BEFORE
+  App.tsx     : toMinutes(), fmt(), check "s < e"
+  explain.ts  : toMinutes(), check "0 <= sm < em <= 1440"
+  booking.ts  : check "0 <= start < end <= 1440"
+
+AFTER
+  time.ts     : toMinutes(), fmt(), isValidInterval()   <- one source
+  App.tsx     ─┐
+  explain.ts  ─┼─ import from time.ts
+  booking.ts  ─┘
+```
 
 ### 4.4 The acceptance criteria still hold
 
 The real output of the same checks, run after the decision:
 
 ```text
-(paste here)
+> smart-campus-availability@0.0.0 test
+> vitest run
+
+
+ RUN  v3.2.4 C:/Users/user/Desktop/kbtu/se-practice/sis-05/project
+
+ ✓ src/time.test.ts (3 tests) 2ms
+ ✓ src/booking.test.ts (19 tests) 4ms
+ ✓ src/explain.test.ts (15 tests) 25ms
+
+ Test Files  3 passed (3)
+      Tests  37 passed (37)
+   Start at  19:56:05
+   Duration  426ms (transform 122ms, setup 0ms, collect 148ms, tests 31ms, environment 0ms, prepare 440ms)
 ```
 
 ---
