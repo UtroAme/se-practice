@@ -39,7 +39,7 @@ decision:
   level: 2                      # 0 | 1 | 2 | 3   from report.md 7.2
   top_two: [R2, R6]             # the IDs from 6.2, highest first, e.g. [R1, R3]
   mitigated: [R2, R6]           # the two IDs of 8.1 and 8.2, e.g. [R1, R3]
-  release:                      # go | conditional | no-go   <- твоё решение из 9.2
+  release: conditional                     # go | conditional | no-go   <- твоё решение из 9.2
 
 checker:                        # from your LAST run of python tests/check_sis.py
   pass: 23
