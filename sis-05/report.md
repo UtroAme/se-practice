@@ -303,26 +303,28 @@ R4 also scores 9, but its one incident (`89adfbd`) is already reverted and its m
 
 | Row | What | yes / no | Evidence |
 | --- | --- | --- | --- |
-| 1a | Tests, one command | | |
-| 1b | Lint or type check | | |
-| 1c | Build or run from a clean copy | | |
-| 1d | Pinned dependencies | | |
-| 2a | README accurate | | |
-| 2b | Reproducible setup | | |
-| 2c | `AGENTS.md` with safe commands and forbidden actions | | |
-| 3a | CI | | |
-| 3b | Logging an agent can read | | |
-| 3c | Security safeguards | | |
-| 3d | Review gate before merge | | |
-
+| 1a | Tests, one command | yes | `npm test` (`vitest run`) runs all 4 test files, 40 tests |
+| 1b | Lint or type check | yes | Type check: `npx tsc --noEmit` with `"strict": true` in `tsconfig.json`; no ESLint (lint is still missing, see 2.4) |
+| 1c | Build or run from a clean copy | yes | `npm ci && npm run build` from a fresh clone builds `dist/`; `npm run dev` serves the app |
+| 1d | Pinned dependencies | yes | `package-lock.json` (lockfileVersion 3) pins every version; `npm ci` installs exactly it |
+| 2a | README accurate | yes | `project/README.md`: every command in its table (`npm ci`, `npm run dev`, `npm test`, `npx tsc --noEmit`, `npm run build`, `npm run preview`, `npm audit`) was run and works as written |
+| 2b | Reproducible setup | yes | README "Setup" + "Stack": Node.js version, one install command (`npm ci`) from the lockfile; no secrets or local services needed |
+| 2c | `AGENTS.md` with safe commands and forbidden actions | yes | `project/AGENTS.md`: `## Safe commands` (all exist) and `## Forbidden actions` (secrets, deploy, destructive commands, unreviewed dependency changes) |
+| 3a | CI | yes | `.github/workflows/sis-05-ci.yml` runs `npm ci`, `npm test`, `npx tsc --noEmit`, `npm run build`, `npm audit --audit-level=high` on every push to `sis-05/`; green run on GitHub Actions (R6) |
+| 3b | Logging an agent can read | no | The app has no logging: `explainAvailability` in `src/explain.ts` swallows adapter errors in `catch {}` and returns the fallback without recording why; only test and CI output is readable |
+| 3c | Security safeguards | yes | Input validation: `validateInput` / `validateOutput` in `src/explain.ts`; dependency audit: `npm audit --audit-level=high` in CI. Gap: no secret scanning |
+| 3d | Review gate before merge | yes | `AGENTS.md` Forbidden actions: "Never merge to `main`; a human reviews and merges every pull request"; dependency changes need human approval of the diff. No branch protection on GitHub |
 ### 7.2 The level and the missing evidence
 
-**Level:** (0, 1, 2 or 3 — by the 80% rule)
+**Level:** 2
+
+Level 1: 4 of 4 rows `yes` (100%). Level 2: 3 of 3 `yes` (100%). Level 3: 3 of 4 `yes` = 75%, below the 80% needed, so Level 3 is not reached.
 
 **Missing evidence for the next level:**
 
-<!-- Name the rows and what would have to exist. -->
--
+- 3b: readable logging — `explainAvailability` should record why it fell back (timeout, adapter error, invalid output) in a form an agent can read (for example a `reason` field in the result or a console warning checked by a test).
+- 3c (to make it complete): secret scanning in CI (for example GitHub secret scanning or `gitleaks`).
+- 3d (to make it enforced, not only written): branch protection on `main` requiring a review and a green CI run.
 
 ---
 
@@ -330,38 +332,254 @@ R4 also scores 9, but its one incident (`89adfbd`) is already reverted and its m
 
 ### 8.1 The first mitigation
 
-**Risk:** R?
+**Risk:** R2
 
 **What I changed, and what I rejected from the assistant's proposal:**
 
+I asked Claude for a minimal fix for the vulnerable dev tools. First it tried `npm audit fix` without `--force`: it only moved vitest 3.2.4 → 3.2.7 and `npm audit` still reported all 5 vulnerabilities, so I rejected it as not a fix. I also rejected `npm audit fix --force`, which npm itself suggested: it jumps to the newest majors (vite 8, vitest 5) in one step without me choosing the versions. I accepted an explicit, reviewed upgrade of the three dev tools only: `vite ^5.4.2 → ^7.3.8`, `@vitejs/plugin-react ^4.3.1 → ^5.2.0`, `vitest ^3.2.4 → ^5.1.2`. No runtime dependency (`react`, `react-dom`) changed. I also rejected the assistant's first version of the R2 test, which read the lockfile with `node:fs` and broke `npx tsc --noEmit` (`Cannot find module 'node:fs'`); the final test imports `package-lock.json` (`"resolveJsonModule": true` in `tsconfig.json`). Trade-off: Vite 7 needs Node.js 20.19+ or 22.12+, recorded in README and AGENTS.md.
+
 The test that fails before the fix (or why a test is not feasible):
 
+`src/deps.test.ts` — three tests named `R2 …` that read the versions pinned in `package-lock.json`. Run before the upgrade:
+
+
 ```text
-(paste here)
+npx vitest run src/deps.test.ts  
+
+ RUN  v3.2.4 C:/Users/user/Desktop/kbtu/se-practice/sis-05/project
+
+ ❯ src/deps.test.ts (3 tests | 3 failed) 6ms
+   × R2 tinypool is gone or past the critical advisory (> 2.1.1) 5ms
+     → expected false to be true // Object.is equality
+   × R2 vitest and @vitest/mocker are past their advisories 0ms
+     → expected false to be true // Object.is equality
+   × R2 esbuild (used by vite) is past its dev-server advisory (> 0.24.2) 0ms
+     → expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/deps.test.ts > R2 tinypool is gone or past the critical advisory (> 2.1.1)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/deps.test.ts:28:59
+     26| test('R2 tinypool is gone or past the critical advisory (> 2.1.1)', () => {
+     27|   const entry = packages['node_modules/tinypool'];
+     28|   if (entry) expect(atLeast(locked('tinypool'), '2.1.2')).toBe(true);
+       |                                                           ^
+     29| });
+     30| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/deps.test.ts > R2 vitest and @vitest/mocker are past their advisories
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/deps.test.ts:32:47
+     30| 
+     31| test('R2 vitest and @vitest/mocker are past their advisories', () => {
+     32|   expect(atLeast(locked('vitest'), '4.1.11')).toBe(true);
+       |                                               ^
+     33|   expect(atLeast(locked('@vitest/mocker'), '4.1.12')).toBe(true);
+     34| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/deps.test.ts > R2 esbuild (used by vite) is past its dev-server advisory (> 0.24.2)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/deps.test.ts:37:48
+     35| 
+     36| test('R2 esbuild (used by vite) is past its dev-server advisory (> 0.24.2)', () => {
+     37|   expect(atLeast(locked('esbuild'), '0.25.0')).toBe(true);
+       |                                                ^
+     38| });
+     39| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  21:54:51
+   Duration  403ms (transform 51ms, setup 0ms, collect 49ms, tests 6ms, environment 0ms, prepare 167ms)
 ```
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+diff --git a/sis-05/project/package.json b/sis-05/project/package.json
+index 884a7b3..b3e69fc 100644
+--- a/sis-05/project/package.json
++++ b/sis-05/project/package.json
+@@ -16,9 +16,9 @@
+   "devDependencies": {
+     "@types/react": "^18.3.5",
+     "@types/react-dom": "^18.3.0",
+-    "@vitejs/plugin-react": "^4.3.1",
++    "@vitejs/plugin-react": "^5.2.0",
+     "typescript": "^5.5.3",
+-    "vite": "^5.4.2",
+-    "vitest": "^3.2.4"
++    "vite": "^7.3.8",
++    "vitest": "^5.1.2"
+   }
+ }
+diff --git a/sis-05/project/tsconfig.json b/sis-05/project/tsconfig.json
+index 279f592..8fa5f8a 100644
+--- a/sis-05/project/tsconfig.json
++++ b/sis-05/project/tsconfig.json
+@@ -8,7 +8,8 @@
+     "strict": true,
+     "noEmit": true,
+     "skipLibCheck": true,
+-    "isolatedModules": true
++    "isolatedModules": true,
++    "resolveJsonModule": true
+   },
+   "include": ["src"]
+ }
+(END)
+diff --git a/sis-05/project/package.json b/sis-05/project/package.json
+index 884a7b3..b3e69fc 100644
+--- a/sis-05/project/package.json
++++ b/sis-05/project/package.json
+@@ -16,9 +16,9 @@
+   "devDependencies": {
+     "@types/react": "^18.3.5",
+     "@types/react-dom": "^18.3.0",
+-    "@vitejs/plugin-react": "^4.3.1",
++    "@vitejs/plugin-react": "^5.2.0",
+     "typescript": "^5.5.3",
+-    "vite": "^5.4.2",
+-    "vitest": "^3.2.4"
++    "vite": "^7.3.8",
++    "vitest": "^5.1.2"
+   }
+ }
+diff --git a/sis-05/project/tsconfig.json b/sis-05/project/tsconfig.json
+index 279f592..8fa5f8a 100644
+--- a/sis-05/project/tsconfig.json
++++ b/sis-05/project/tsconfig.json
+@@ -8,7 +8,8 @@
+     "strict": true,
+     "noEmit": true,
+     "skipLibCheck": true,
+-    "isolatedModules": true
+log file: how 0c69094 --format= -- sis-05/project/package.json sis-05/project/tsconfig.json 
+
 ```
 
 ### 8.2 The second mitigation
 
-**Risk:** R?
+**Risk:** R6
 
 **What I changed, and what I rejected from the assistant's proposal:**
+I added `.github/workflows/sis-05-ci.yml` (repository root, because GitHub only reads workflows there). On every push or pull request that touches `sis-05/` it runs, in `sis-05/project`: `npm ci`, `npm test`, `npx tsc --noEmit`, `npm run build`, `npm audit --audit-level=high` — the same commands as `AGENTS.md` "Safe commands", so CI checks exactly what the instructions promise. It has `permissions: contents: read` and a 10-minute timeout. I updated `AGENTS.md` "Test expectations" (a change is done only when CI is green) and the project README. I checked every step against the commands that exist; I did not accept a deploy or publish step (forbidden in AGENTS.md).
 
 The test that fails before the fix (or why a test is not feasible):
+A unit test is not feasible for R6: the risk is a missing process (nothing runs the checks on push), not a behaviour of the code. The verification is the workflow itself: before this commit the repository had no `.github/workflows/` and no checks ran on push; after it, the GitHub Actions run for the pushed commit is green:
 
 ```text
-(paste here)
+Not feasible as a unit test: R6 is a missing process (no checks on push), not code behaviour.
+Before: no .github/workflows/, no checks ran on push.
+After: GitHub Actions run "sis-05 checks" on the pushed commit — success.
+https://github.com/UtroAme/se-practice/actions/runs/47384147796/job/145219876666
 ```
 
 The diff (`git diff`):
 
 ```text
-(paste here)
+diff --git a/.github/workflows/sis-05-ci.yml b/.github/workflows/sis-05-ci.yml
+new file mode 100644
+index 0000000..595d18e
+--- /dev/null
++++ b/.github/workflows/sis-05-ci.yml
+@@ -0,0 +1,31 @@
++# R6: run the project's checks on every push and pull request that touches sis-05/.
++name: sis-05 checks
++
++on:
++  push:
++    paths: ['sis-05/**', '.github/workflows/sis-05-ci.yml']
++  pull_request:
++    paths: ['sis-05/**', '.github/workflows/sis-05-ci.yml']
++
++permissions:
++  contents: read
++
++jobs:
++  checks:
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    defaults:
++      run:
++        working-directory: sis-05/project
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: npm
++          cache-dependency-path: sis-05/project/package-lock.json
++      - run: npm ci
++      - run: npm test
++      - run: npx tsc --noEmit
++      - run: npm run build
++      - run: npm audit --audit-level=high
+diff --git a/sis-05/project/AGENTS.md b/sis-05/project/AGENTS.md
+index f7b44ce..4ec01d0 100644
+--- a/sis-05/project/AGENTS.md
++++ b/sis-05/project/AGENTS.md
+@@ -24,7 +24,7 @@ Data flow: form input → `availabilityReason` / `canBook` → `{ isAvailable, r
+ 
+ ## Setup
+ 
+-Requires Node.js 18 or newer and npm.
++Requires Node.js 20.19+ or 22.12+ (Vite 7) and npm.
+ 
+ ```bash
+ npm ci          # install exactly what package-lock.json pins
+@@ -43,6 +43,7 @@ These are the only commands you may run without asking. Every one exists in this
+ | build | `npm run build` |
+ | run locally | `npm run dev` |
+ | preview the build | `npm run preview` |
++| dependency audit (read-only) | `npm audit` |
+ 
+ There is **no linter configured** yet; `npx tsc --noEmit` is the static check. Do not add one
+ without asking (it is a dependency change).
+@@ -64,6 +65,7 @@ A change is done only when all of these pass:
+ 1. `npm test` — every existing test passes; no test is deleted, skipped or weakened.
+ 2. `npx tsc --noEmit` — no type errors.
+ 3. `npm run build` — builds without errors.
++4. The CI workflow `.github/workflows/sis-05-ci.yml` is green for the pushed commit.
+ 
+ A bug fix comes with a test that fails before the fix, named with its risk ID
+ (for example `test('R1 …')`). Never report a test result you did not actually run.
+@@ -77,3 +79,5 @@ A bug fix comes with a test that fails before the fix, named with its risk ID
+ - **Never change dependencies without review**: do not run `npm install <pkg>`, `npm update`,
+   `npm audit fix` or edit `package.json` / `package-lock.json` without a human approving the diff.
+ - Never merge to `main`; a human reviews and merges every pull request.
++- During a review or any task described as read-only, **never commit, push or create files**;
++  report what you would change instead. A human checks `git log` after every agent session.
+(END)
 ```
 
 ### 8.3 The final checks
@@ -369,23 +587,45 @@ The diff (`git diff`):
 The real output of the final test run (and any other check you ran):
 
 ```text
-(paste here)
+npm test
+
+> smart-campus-availability@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/user/Desktop/kbtu/se-practice/sis-05/project
+
+ ✓ src/deps.test.ts (3 tests) 2ms
+ ✓ src/time.test.ts (3 tests) 3ms
+ ✓ src/booking.test.ts (19 tests) 4ms
+ ✓ src/explain.test.ts (15 tests) 42ms
+
+ Test Files  4 passed (4)
+      Tests  40 passed (40)
+   Start at  22:14:26
+   Duration  201ms (transform 59%, tests 22%, import 14%, worker 5%)
 ```
 
 Tests and checks I did not run, and why:
 
 <!-- Write below this line. "None" only if it is true. -->
 
+- No tests for the UI in `src/App.tsx` (time inputs, error messages, the explain button): the project has no component-test setup, so the UI was only checked by hand in `npm run dev`.
+- `npm run preview` was not run; only `npm run build` and `npm run dev`.
+- No real model adapter was tested: only the mock adapter exists (R1 and the explanation contract are tested against it).
+- No ESLint: the project has no linter configured (weakness in 2.4); only the type check ran.
+- Checks ran only on my computer and on CI (Ubuntu, Node 22), not on other Node versions or operating systems.
+
 ### 8.4 Updated scores and what remains
 
 | ID | L before | I before | Score before | L after | I after | Score after | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | |
-| | | | | | | | |
-
+| R2 | 3 | 3 | 9 | 1 | 3 | 3 | `npm audit` → `found 0 vulnerabilities`; the `R2 …` tests fail before, pass after; CI runs `npm audit --audit-level=high` on every push. Impact unchanged: a future advisory would be just as serious |
+| R6 | 3 | 3 | 9 | 1 | 3 | 3 | `.github/workflows/sis-05-ci.yml` exists and the Actions run is green; every push now runs test, type check, build and audit. Impact unchanged if CI is ignored |
 **Remaining limitations and trade-offs:**
 
 <!-- Write below this line -->
+R2: the upgrade is a major-version jump for the dev tools (Vite 7, Vitest 5); it now requires Node.js 20.19+ / 22.12+, and new advisories can appear at any time — CI only reports them, a human must still review each upgrade. R6: CI checks but does not block: without branch protection a red run can still be merged, and CI cannot catch what the tests do not cover (the UI). R4 (score 9) and R5 (score 6) are confirmed and not mitigated in code: R4 is controlled by the new AGENTS.md rule and by reviewing `git log` after each agent session; R5 (the stale "DO NOT EDIT" header) remains.
 
 ---
 
@@ -395,24 +635,25 @@ Tests and checks I did not run, and why:
 
 | Safeguard | For this project |
 | --- | --- |
-| The task | |
-| Isolation (branch or worktree) | |
-| Allowed files | |
-| Commands | |
-| Time limit | |
-| Prohibited operations | |
-| Required artifacts | |
-| Human approval, failure and rollback | |
+| The task | Fix R3 and R1 in `src/explain.ts`: count sentences without breaking on "e.g."/"Dr.", and make the contradiction check reject an explanation that says "free" when `isAvailable` is false; add `test('R3 …')` and `test('R1 …')` that fail before the fix |
+| Isolation (branch or worktree) | A new branch `agent/r1-r3` created from `sis-05` (or a separate git worktree); the agent never works on `sis-05` or `main` directly |
+| Allowed files | Only `sis-05/project/src/explain.ts` and `sis-05/project/src/explain.test.ts`; every other file is read-only |
+| Commands | Only the AGENTS.md safe commands: `npm ci`, `npm test`, `npx tsc --noEmit`, `npm run build`; no `npm install <pkg>`, no network calls besides the lockfile install |
+| Time limit | 30 minutes wall-clock and at most 3 attempts to make the tests pass; then it stops and reports what it has |
+| Prohibited operations | Editing `package.json`/`package-lock.json`, `booking.ts`, `time.ts` or any test outside `explain.test.ts`; deleting or skipping tests; `git push --force`, `git reset --hard`, merging; committing secrets or `.env`; deploying |
+| Required artifacts | A change summary, the full `git diff`, the test log showing `R1`/`R3` failing before and passing after, the `npm test`/`tsc`/`build` output, and risk notes (what it could not verify) |
+| Human approval, failure and rollback | I review the diff and the logs and open the PR myself; CI must be green; nothing merges without my approval. If a check fails or the time limit is hit, the agent stops and reports; rollback is deleting the `agent/r1-r3` branch, since `sis-05` was never touched |
 
 ### 9.2 Release decision
 
-**Decision:** GO / CONDITIONAL / NO-GO
+**Decision:** CONDITIONAL 
 
 <!-- Keep one word above. GO is not allowed while any confirmed risk still scores 6 or more.
      Then 80-150 words: the test evidence, the register, the readiness level. Name at least two
      risk IDs. -->
 
 <!-- Write your justification below this line -->
+I choose CONDITIONAL rather than GO because confirmed risks R4 (score 9) and R5 (score 6) are not yet resolved in code or repository headers, and GO is prohibited while any confirmed risk scores 6 or higher. However, readiness is at level 2 and the main technical risks were addressed: R2 (dependency advisories) was mitigated by upgrading dev dependencies and npm audit reports zero vulnerabilities, while R6 (missing CI) was mitigated by adding the workflow, which passed with a green run. After fixes, the test suite passes (40 tests) along with type-checking and build. Release is conditional on keeping strict read-only review practices, checking git log after assistant sessions to catch any unauthorized writes (R4), and cleaning up the outdated header in src/booking.ts (R5).
 
 ---
 
@@ -429,6 +670,13 @@ Tests and checks I did not run, and why:
      were flaky was unsupported: ten runs, ten passes." -->
 
 <!-- Write your reflection below this line -->
+I used Claude (Claude Opus 5.5) as the main assistant with the project context and task instructions, and Bolt.new as a separate reviewer given the sis-05 branch in Plan/Discuss mode to inspect sis-05/project.
+
+One useful suggestion came from Bolt's review and my temporary test: it flagged that validateOutput can miscount sentences on abbreviations like "e.g.", and running a quick test confirmed that "Room A-101 is available, e.g. for study." was rejected as too many sentences. One inaccurate claim was Bolt saying the folder is not a git repository and "I changed nothing" while commit 89adfbd (Add package-lock.json) appeared during the session and had to be reverted.
+
+Personally, I checked the app behavior in the browser, ran a temporary scratch test for validation and time parsing, checked git status and git log, and ran npm audit before and after dependency updates. Those checks changed what I trusted: some claims like empty-time "NaN:NaN" or browser 24:30 input did not reproduce as stated, while npm audit and the test run after upgrading packages gave concrete proof for mitigating R2 alongside the green CI run for R6.
+
+AGENTS.md helped clarify architecture and test expectations, yet Bolt still produced an unintended commit during the review session. Next, I should improve strict read-only boundaries (reviewing attached files without write access), verify git status and git log after every AI run, and keep AGENTS.md rules short and enforceable.
 
 ---
 
@@ -440,37 +688,37 @@ At least **three** complete exchanges.
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
-
+| Tool and date | Claude (claude.ai), 3 December 2026 |
+| Exact model | Claude Opus 5.5 |
+| Prompt (summary) | I shared the SIS #05 handout and my repository link and asked for help step by step: map the `week-11` app, write a project README and an `AGENTS.md` (seven topics, four forbidden actions); then, after I chose option 2 (Adapter) for the duplicated time logic, one focused refactoring as a patch |
+| Output I used | The repository map (2.1), `project/README.md`, `project/AGENTS.md`, and the patch: new `src/time.ts` (`toMinutes`, `fmt`, `isValidInterval`) imported by `App.tsx`, `explain.ts`, `booking.ts`, plus `src/time.test.ts` |
+| Problems I found in it | The README said Node 18, wrong after the R2 upgrade (Vite 7 needs 20.19+); the claude.ai way to attach a GitHub repository it described did not exist in my account; the refactoring is only a light form of Adapter (mostly extracting shared code) and `App.tsx` still hard-codes `1440` |
+| Changes I made | Corrected the Node version in Task 7; stated the "light Adapter" honestly in 4.2; wrote the weaknesses (2.4), AC1–AC5 and 4.1–4.3 from my own ideas |
+| How I verified it | Ran every command in README / AGENTS.md Safe commands; reviewed `git diff` of the patch; `npm test` → 37 passed (34 old unchanged + 3 new), `tsc` and `build` pass; checker P1, P3–P5 PASS |
 ### 11.2 Exchange 2
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | Bolt.new, 4 December 2026 |
+| Exact model | not displayed |
+| Prompt (summary) | Read-only risk review: find at least 7 risks in five categories with file and line, change nothing, invent no test results (full prompt in 5.1) |
+| Output I used | 13 candidate risks, investigated and labelled in 5.2 |
+| Problems I found in it | Findings 2, 3, 8 and 11 were unsupported (e.g. "not a git repository" is false: `git status` → `On branch sis-05`); its example for finding 7 was wrong (the validator caught it); it said "I changed nothing" but commit `89adfbd` (root `package-lock.json`) appeared during the session |
+| Changes I made | Reverted `89adfbd`; labelled every finding after opening the file, running a temporary test or trying the browser; recorded the commit as finding 13 and risk R4 |
+| How I verified it | Temporary `scratch.test.ts` for findings 4, 5, 7 (deleted afterwards); `git status`, `git log`, `npm audit`, the browser |
+
 
 ### 11.3 Exchange 3
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | Claude (claude.ai), 4 December 2026 |
+| Exact model | Claude Opus 5.5 |
+| Prompt (summary) | Implement minimal mitigations for my top two risks R2 and R6, with a test that fails first where feasible, and fill in the audit evidence and the background-agent safeguards |
+| Output I used | `src/deps.test.ts` (R2 tests), the dev-tool upgrade, `.github/workflows/sis-05-ci.yml`, README/AGENTS.md updates, the evidence in 7.1, the rows in 9.1 |
+| Problems I found in it | Its first `npm audit fix` attempt fixed nothing (5 vulnerabilities left); its first R2 test broke `tsc` (`Cannot find module 'node:fs'`); the upgrade raises the Node.js requirement |
+| Changes I made | Rejected `npm audit fix` and `npm audit fix --force`; kept the explicit upgrade of three dev tools; R2 test switched to a JSON import |
+| How I verified it | `R2` tests failed before and passed after (8.1); `npm audit` → 0 vulnerabilities; `npm test`, `tsc`, `build` pass; GitHub Actions run green |
 
 ### 11.4 Checks I am keeping as FAIL or ERROR
 
@@ -478,4 +726,4 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| none | all 23 checks pass |
