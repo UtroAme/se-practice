@@ -1,0 +1,31 @@
+# R6: run the project's checks on every push and pull request that touches sis-05/.
+name: sis-05 checks
+
+on:
+  push:
+    paths: ['sis-05/**', '.github/workflows/sis-05-ci.yml']
+  pull_request:
+    paths: ['sis-05/**', '.github/workflows/sis-05-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sis-05/project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sis-05/project/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - run: npm audit --audit-level=high

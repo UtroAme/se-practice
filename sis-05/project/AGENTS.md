@@ -24,7 +24,7 @@ Data flow: form input → `availabilityReason` / `canBook` → `{ isAvailable, r
 
 ## Setup
 
-Requires Node.js 18 or newer and npm.
+Requires Node.js 20.19+ or 22.12+ (Vite 7) and npm.
 
 ```bash
 npm ci          # install exactly what package-lock.json pins
@@ -43,6 +43,7 @@ These are the only commands you may run without asking. Every one exists in this
 | build | `npm run build` |
 | run locally | `npm run dev` |
 | preview the build | `npm run preview` |
+| dependency audit (read-only) | `npm audit` |
 
 There is **no linter configured** yet; `npx tsc --noEmit` is the static check. Do not add one
 without asking (it is a dependency change).
@@ -64,6 +65,7 @@ A change is done only when all of these pass:
 1. `npm test` — every existing test passes; no test is deleted, skipped or weakened.
 2. `npx tsc --noEmit` — no type errors.
 3. `npm run build` — builds without errors.
+4. The CI workflow `.github/workflows/sis-05-ci.yml` is green for the pushed commit.
 
 A bug fix comes with a test that fails before the fix, named with its risk ID
 (for example `test('R1 …')`). Never report a test result you did not actually run.
@@ -77,3 +79,5 @@ A bug fix comes with a test that fails before the fix, named with its risk ID
 - **Never change dependencies without review**: do not run `npm install <pkg>`, `npm update`,
   `npm audit fix` or edit `package.json` / `package-lock.json` without a human approving the diff.
 - Never merge to `main`; a human reviews and merges every pull request.
+- During a review or any task described as read-only, **never commit, push or create files**;
+  report what you would change instead. A human checks `git log` after every agent session.
