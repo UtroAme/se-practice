@@ -25,7 +25,7 @@ including anything an AI tool produced.
 
 **I used another assistant as well (to explain an error, to draft text in lab-report.md, …):** yes
 <!-- If "yes": which one, the exact model, and for which section. -->
-The same Claude Opus 5.5 session also ran the tests (vitest, the page in a headless browser, the sheet in the desktop app's browser), took the screenshots and drafted lab-report.md §1–§9 and submission.yml. §10 (the reflection) is written by me without the assistant.
+The same Claude Opus 5.5 session also ran the tests (vitest, the page in a headless browser, the sheet in the desktop app's browser), took the screenshots and drafted lab-report.md §1–§9 and submission.yml. §10 (the reflection) is written by me. I asked Claude only to check it against the report: it pointed out one sentence that did not match §9.3 (removed) and asked me to re-run the 10:30 / 60 / blocked case on my sheet and `git diff f7a7386 -- week-12/app/src/booking.ts` myself before claiming them, which I did; the last clause was adjusted to say the code side was checked by its unit test.
 
 **Every terminal output in lab-report.md was pasted from a real run, unedited:** yes
 

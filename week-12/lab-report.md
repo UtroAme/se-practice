@@ -377,3 +377,5 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
      took 34 minutes against 6." -->
 
 <!-- Write your reflection below this line -->
+The code assistant efficiently generated the required code, but its initial implementation incorrectly appended the checkAvailability function to booking.ts, violating the "DO NOT EDIT" file header. I rejected this draft, extracted the logic into a separate availability.ts module, and verified that booking.ts remained byte-identical to the baseline. While both builds successfully passed T1–T8 (8/8), the low-code implementation introduced a visible formatting defect where 24:00 was displayed as 00:00 due to TEXT() limitations. I manually verified the assistant's edge case warning by testing a combination of an overlap and a blocked room (start 10:30, duration 60, blocked) on the sheet, and the code build's unit test for the same rule order passed; both returned room_blocked, showing that the rule order remained consistent across both environments despite the sheet lacking automated testing.
+
