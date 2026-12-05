@@ -100,14 +100,18 @@ How each build will **show** the criterion: the field, the message, the rule.
 
 | Part | File in `app/` (and function) | What it does |
 | --- | --- | --- |
-| Validation | | |
-| Availability calculation | | |
-| UI display | | |
+| Validation | `src/validation.ts` — `validateRequest()` (with `toMinutes()`, `fmt()`) | Rule 1: turns the raw start, duration text and current time into minutes; returns `invalid_time` and a message for a non-HH:MM time, a duration that is not a whole number, 0 or less, or an end after 24:00. No booking rules. |
+| Availability calculation | `src/availability.ts` — `checkAvailability()`, `BOOKINGS`; reuses `src/booking.ts` — `availabilityReason()` unchanged | Holds the frozen B1/B2 data, runs validation and then rules 2-6 in the order of README 3.3 (past_time, too_long, room_blocked, overlap, available), and returns `{ isAvailable, reasonCode, message }`. Pure functions, no DOM. |
+| UI display | `src/App.tsx` — `App()`, styles in `src/index.css` | The form (current time, start, duration, room blocked), the result panel with Available/Unavailable, the message, `isAvailable` and `reasonCode` as React text nodes, and the read-only bookings list. |
 
 ### 4.2 How to run it
 
 ```text
-(paste here)
+cd week-12/app
+npm ci
+npm run dev          # opens http://localhost:5173
+npx vitest run       # 3 files, 61 tests (19 old canBook, 15 old explain, 27 new contract)
+npx tsc --noEmit     # type check
 ```
 
 ### 4.3 The implementation prompt and the answer
@@ -116,14 +120,28 @@ What you sent, exactly (the deck's prompt with `[environment]` replaced, and the
 it):
 
 ```text
-(paste here)
+Contract given first: the whole of week-12/README.md section 3 (3.1 fixed data, 3.2 inputs and outputs, 3.3 rules and the six reason codes, 3.4 SC1-SC6, 3.5 T1-T8), pasted as context.
+
+Then the deck's prompt:
+Act as a software engineering assistant. Implement the Smart Campus availability contract in my Smart Campus project in week-12/app (React 18 + TypeScript, Vite, Vitest). Keep all six acceptance criteria unchanged. Use fictional data only. Separate deterministic booking rules from presentation. Explain limitations and provide tests. Do not invent successful test results.
 ```
 
 The assistant's answer, pasted unedited (its description of each changed file is enough if the code
 is long):
 
 ```text
-(paste here)
+Summary of the assistant's answer (Claude Opus 5.5), per changed file:
+
+- src/validation.ts (new): validateRequest(raw) implements rule 1 only. A start or current time that is not HH:MM, a duration that is not a whole number (abc, 1.5, 1e2, empty), 0 or less, or an end after 24:00 returns { ok: false, reasonCode: 'invalid_time', message }. Otherwise it returns start, end = start + duration, now in minutes.
+- src/availability.ts (new): BOOKINGS = frozen B1 10:00-11:00 and B2 14:00-15:00. checkAvailability() calls validateRequest, then the existing availabilityReason() from booking.ts for rules 2-6 in the README order, and builds the message ("Overlaps the booking 10:00-11:00.", "Room A-101 is available 11:30-12:30." ...). It copies the bookings before reading them, so a check never changes them.
+- src/booking.ts: not changed. Its header says DO NOT EDIT, and availabilityReason already has the six codes in the right order with the overlap rule start < b.end && end > b.start, so the new code reuses it instead of copying the rules.
+- src/App.tsx: replaces the start/end inputs with start + duration, removes Room B-204 (the contract has one room), shows Available/Unavailable, the message, isAvailable and reasonCode as text nodes. The Week 11 Explain button is kept and now gets the end computed from the duration.
+- src/index.css: styles for the result panel; at <= 480 px inputs and buttons take the full width.
+- src/availability.test.ts (new): T1-T8, rule-order tests (invalid_time before past_time, past_time before too_long, too_long before room_blocked, room_blocked before overlap), edges (start = now, 120 min, end exactly 24:00, start at 11:00 right after B1) and hostile durations (abc, -5, 1.5, <img src=x onerror=alert(1)> ...).
+
+Test results, from the real run: npx vitest run -> 3 files, 61 passed (19 + 15 old, 27 new). npx tsc --noEmit -> no errors.
+
+Limitations: the date is implicit (same day only); times are minutes in the browser, no time zone; the bookings are a constant, there is no storage and no booking is ever created; the Explain feature still uses the mock adapter of Week 11; npm audit reports advisories in dev dependencies (vite/esbuild, vitest/tinypool) that I did not upgrade, because vite 8 is a breaking change.
 ```
 
 ### 4.4 Every changed file, decided
@@ -132,13 +150,18 @@ is long):
 
 | File | What the assistant changed | Decision | Why |
 | --- | --- | --- | --- |
-| | | | |
-| | | | |
+| `app/src/validation.ts` (new) | rule 1 as a separate validation module | accept | Matches rule 1 of README 3.3 exactly; checked by T4 and the hostile-input tests (abc, -5, 1.5 give `invalid_time`). |
+| `app/src/availability.ts` (new) | B1 + B2, `checkAvailability()`, messages | accept | Reuses the unchanged `availabilityReason()`, keeps the README order; T1-T8 pass on the page. B2 added as the README asks. |
+| `app/src/booking.ts` | first draft appended `checkAvailability` to this file | reject | The file header says DO NOT EDIT; the code was moved to `availability.ts`, `booking.ts` stays byte-identical to the baseline (`git diff f7a7386 -- app/src/booking.ts` is empty). |
+| `app/src/App.tsx` | start + duration form, result panel, one room | accept | Shows `isAvailable`, `reasonCode` and the message as text (no innerHTML); Room B-204 removed because the contract has one room. |
+| `app/src/index.css` | result panel styles, narrow layout | modify | The first version gave the checkbox `min-width: 8rem`, so "Room blocked" floated away from its box; changed the selector to `input:not([type="checkbox"])`. |
+| `app/src/availability.test.ts` (new) | 27 tests: T1-T8, rule order, edges, hostile inputs | accept | Expected values copied from README 3.5, not from the code's output; all pass in the real run. |
 
 ### 4.5 Desktop and narrow screens
 
 <!-- What evidence/code-desktop.png and evidence/code-narrow.png show, and anything you changed so the
      page works at phone width. Write below this line -->
+`code-desktop.png` (1280 px) shows T1 checked: current time 09:00, start 11:30, duration 60, result panel "Available", "Room A-101 is available 11:30-12:30.", `isAvailable true`, `reasonCode available`, and the bookings B1 10:00–11:00 and B2 14:00–15:00. `code-narrow.png` is the same page at 390 px (phone width): the inputs stack in one column at full width, the buttons are full width and nothing is cut off. For phone width I added a `max-width: 480px` rule and fixed the checkbox that the first CSS version stretched.
 
 ---
 

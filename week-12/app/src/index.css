@@ -15,7 +15,18 @@ button { margin-top: 1rem; padding: 0.6rem 1.2rem; border: 0; border-radius: 8px
 .explanation.fallback { background: #fff4e6; border-left-color: #e08a3c; }
 .explanation-text { margin: 0 0 0.4rem 0; }
 .explanation-label { margin: 0; font-size: 0.78rem; color: #5b6b7b; font-style: italic; }
+.room { margin: 0 0 1rem; font-weight: 600; }
+.muted { color: #5b6b7b; font-weight: 400; font-size: 0.85rem; }
+.row input:not([type="checkbox"]) { font-size: 1rem; padding: 0.35rem 0.5rem; border: 1px solid #c8d1dc; border-radius: 6px; min-width: 8rem; }
+.result-panel { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 8px; border-left: 4px solid currentColor; background: #f7f9fb; }
+.result-panel p { margin: 0 0 0.35rem; }
+.decision { font-weight: 700; font-size: 1.15rem; }
+.message { color: #16233a; }
+.fields { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.75rem; margin: 0.4rem 0 0; font-family: ui-monospace, monospace; font-size: 0.85rem; color: #16233a; }
+.fields dd { margin: 0; }
 @media (max-width: 480px) {
-  .page { margin: 0; border-radius: 0; }
+  .page { margin: 0; border-radius: 0; padding: 1rem; }
   .row { flex-direction: column; }
+  .row input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; }
+  button { width: 100%; }
 }
