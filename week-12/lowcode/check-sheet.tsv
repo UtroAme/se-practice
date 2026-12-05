@@ -1,0 +1,11 @@
+cell	label (column A)	value or formula (column B), as entered in English
+A1	Room A-101 availability check (fictional data)	
+B2	start	11:30
+B3	durationMinutes	60
+B4	roomBlocked	no   (data validation: dropdown no / yes)
+B5	now	09:00
+B7	startMin (helper)	=IFERROR(TO_PURE_NUMBER(ROUND(B2*1440));"")
+B8	endMin (helper)	=IF(AND(ISNUMBER(B3);ISNUMBER(B7));B7+B3;"")
+B10	isAvailable	=B11="available"
+B11	reasonCode	=IF(OR(NOT(ISNUMBER(B3));B7="");"invalid_time";IF(OR(B3<>INT(B3);B3<=0;B7+B3>1440);"invalid_time";IF(B7<=ROUND(B5*1440);"past_time";IF(B3>120;"too_long";IF(LOWER(B4)="yes";"room_blocked";IF(COUNTIFS(Bookings!D2:D3;"<"&B8;Bookings!E2:E3;">"&B7)>0;"overlap";"available"))))))
+B12	message	=IFERROR(IFS(B11="invalid_time";"Enter a duration from 1 to 120 minutes.";B11="past_time";"Choose a start time later than now.";B11="too_long";"A booking can last at most 120 minutes.";B11="room_blocked";"Room A-101 is blocked.";B11="overlap";"Overlaps the booking "&INDEX(FILTER(Bookings!F2:F3;Bookings!D2:D3<B8;Bookings!E2:E3>B7);1)&".";B11="available";"Room A-101 is available "&TEXT(B2;"hh:mm")&"-"&TEXT(B8/1440;"hh:mm")&".");"Check the inputs.")
