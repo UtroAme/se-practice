@@ -362,7 +362,7 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| none | The last run at the commit in `submission.yml` is clean (18/18) on a fresh checkout. A run inside my working copy also shows A2 FAIL only because of the local, git-ignored `app/node_modules/` from `npm ci`; it is not committed. |
+| none | Clean run: 18 PASS, 0 FAIL, 0 ERROR at commit ef681bf, on a fresh clone of the branch (no `node_modules`). |
 
 ---
 
