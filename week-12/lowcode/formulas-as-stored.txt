@@ -1,0 +1,15 @@
+Read back from the Google Sheets formula bar (the sheet's locale is Russian, so the builder shows
+Russian function names: ЕСЛИ = IF, ЕСЛИОШИБКА = IFERROR, ОКРУГЛ = ROUND, ЕЧИСЛО = ISNUMBER,
+ИЛИ = OR, И = AND, НЕ = NOT, ЦЕЛОЕ = INT, СТРОЧН = LOWER, СЧЁТЕСЛИМН = COUNTIFS, ИНДЕКС = INDEX,
+ТЕКСТ = TEXT; the separator is ";").
+
+Sheet Check
+B7: =ЕСЛИОШИБКА(TO_PURE_NUMBER(ОКРУГЛ(B2*1440));"")
+B8: =ЕСЛИ(И(ЕЧИСЛО(B3);ЕЧИСЛО(B7));B7+B3;"")
+B10: =B11="available"
+B11: =ЕСЛИ(ИЛИ(НЕ(ЕЧИСЛО(B3));B7="");"invalid_time";ЕСЛИ(ИЛИ(B3<>ЦЕЛОЕ(B3);B3<=0;B7+B3>1440);"invalid_time";ЕСЛИ(B7<=ОКРУГЛ(B5*1440);"past_time";ЕСЛИ(B3>120;"too_long";ЕСЛИ(СТРОЧН(B4)="yes";"room_blocked";ЕСЛИ(СЧЁТЕСЛИМН(Bookings!D2:D3;"<"&B8;Bookings!E2:E3;">"&B7)>0;"overlap";"available"))))))
+B12: =ЕСЛИОШИБКА(IFS(B11="invalid_time";"Enter a duration from 1 to 120 minutes.";B11="past_time";"Choose a start time later than now.";B11="too_long";"A booking can last at most 120 minutes.";B11="room_blocked";"Room A-101 is blocked.";B11="overlap";"Overlaps the booking "&ИНДЕКС(FILTER(Bookings!F2:F3;Bookings!D2:D3<B8;Bookings!E2:E3>B7);1)&".";B11="available";"Room A-101 is available "&ТЕКСТ(B2;"hh:mm")&"-"&ТЕКСТ(B8/1440;"hh:mm")&".");"Check the inputs.")
+
+Sheet Bookings
+D2: =TO_PURE_NUMBER(ОКРУГЛ(B2*1440))   E2: =TO_PURE_NUMBER(ОКРУГЛ(C2*1440))
+F2: =ТЕКСТ(B2;"hh:mm")&"-"&ТЕКСТ(C2;"hh:mm")   (rows 3 the same with B3, C3)
