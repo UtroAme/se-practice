@@ -1,4 +1,4 @@
-// run-cases.mjs — runs the test cases T1–T14 of report.md §5 against the real code
+// run-cases.mjs — runs the test cases T1–T15 of report.md §5 against the real code
 // (validate.js + logic.js + ui.js), with no browser. Usage: node run-cases.mjs
 import { createEvent } from "./logic.js";
 import { handleRequest } from "./ui.js";
@@ -29,6 +29,8 @@ const cases = [
   ["T12", createEvent(), "A".repeat(31), "1", "REJECTED", "Enter a name of 2 to 30 characters", 20],
   ["T13", eventWith(4, 4, 4, 4), "Bolat", "4", "CONFIRMED", "Reserved 4 seat(s) for Bolat. Seats left: 0", 0],
   ["T14", createEvent(), "Al", "1", "CONFIRMED", "Reserved 1 seat(s) for Al. Seats left: 19", 19],
+  // T15 added after the review (finding 1): seats typed as a hex literal
+  ["T15", createEvent(), "Dana", "0x2", "REJECTED", "Choose 1 to 4 seats", 20],
 ];
 
 const only = process.argv.slice(2);

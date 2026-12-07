@@ -9,7 +9,7 @@ no framework, no dependencies, nothing to install except Node.js for the test ru
 | `logic.js` | core rules (`reserve`, `seatsLeft`, `CAPACITY`) |
 | `ui.js` | user-facing output (`messageFor`, `handleRequest`, page rendering) |
 | `index.html`, `style.css` | the page |
-| `run-cases.mjs` | runs the test cases T1–T14 of `report.md` §5 against the real code |
+| `run-cases.mjs` | runs the test cases T1–T15 of `report.md` §5 against the real code |
 
 ## Run
 
