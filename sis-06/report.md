@@ -1,8 +1,8 @@
 # SIS #06 — Report
 
-**Name:**
-**Group:**
-**Date:**
+**Name:** Tomiris Zhazykbayeva
+**Group:** CSCI-2208
+**Date:** 2026-12-07
 
 Fill in every section. **Do not delete, rename or renumber the headings.** The checker and the
 grader find your answers by them. You can add rows to any table, but never remove its header.
@@ -13,14 +13,14 @@ grader find your answers by them. You can add rows to any table, but never remov
 
 | | |
 | --- | --- |
-| Application (name, and what it does in one line) | |
-| The feature (one line) | |
-| Starting version (`new`, or the commit hash of the unchanged starting version) | |
-| Code-based stack (language, framework) | |
-| Low-code platform and plan | |
-| Assistant (tool) | |
-| Exact model (with its version, or `not displayed`) | |
-| Environment (OS, browser, editor, runtime versions) | |
+| Application (name, and what it does in one line) | ClubSeat — a small page where students reserve seats for one evening event of a (fictional) student club |
+| The feature (one line) | Reserve 1 to 4 seats for the event under a name, rejecting invalid input, duplicate names and requests larger than the seats left (capacity 20) |
+| Starting version (`new`, or the commit hash of the unchanged starting version) | new |
+| Code-based stack (language, framework) | JavaScript (ES modules), plain HTML/CSS, no framework, no dependencies; Node.js only for the test-case runner |
+| Low-code platform and plan | LibreOffice Calc spreadsheet with formulas (free, open-source; no account or plan needed); the same workbook is exported as .xlsx for Google Sheets / Excel |
+| Assistant (tool) | Claude (claude.ai, agent session with a Linux sandbox) |
+| Exact model (with its version, or `not displayed`) | Claude Opus 5.5 |
+| Environment (OS, browser, editor, runtime versions) | Built and tested in the assistant's Linux sandbox: Node.js v22.23.5, Python 3.13.18, Chromium (Playwright, headless) for the screenshot, LibreOffice Calc (headless) for the spreadsheet; my own PC: Windows, VS Code |
 
 ---
 
@@ -31,6 +31,27 @@ grader find your answers by them. You can add rows to any table, but never remov
 <!-- 150-250 words: who uses it, what problem it solves, what the feature does, what is in scope
      and what is out of scope. Write below this line -->
 
+ClubSeat is for students of a small university club that runs evening events in a room with
+exactly 20 seats. Today the organiser collects reservations in a chat, counts by hand and
+regularly overbooks the room, because two people reply at the same time, someone books twice
+under the same name, or someone asks for "a few" seats. The user is a club member who wants to
+reserve seats for themselves and up to three friends, and the organiser who needs a trustworthy
+number of seats left.
+
+The feature is one form: the member types a name and a number of seats and presses Reserve. The
+application checks the input, rejects a duplicate name, checks that enough seats are left and
+then either confirms the reservation and shows the new number of seats left, or rejects it and
+shows exactly one clear error message. A rejected request never changes the number of seats left.
+
+In scope: one event with a fixed capacity of 20 seats; names of 2 to 30 characters after trimming;
+1 to 4 seats per name; one reservation per name, compared without case and without surrounding
+spaces; a list of the confirmed reservations; the same rules in the code-based page and in the
+spreadsheet.
+
+Out of scope: several events, cancelling or editing a reservation, accounts and login, saving
+data on a server or between page reloads, e-mail confirmations, payments, and any real personal
+data. Only fictional names are used in this assignment.
+
 ### 2.2 Acceptance criteria
 
 Four to six, AC1–AC6. **Kind:** `normal`, `invalid input` or `failure`. At least one `invalid input`
@@ -38,27 +59,31 @@ and one `failure`.
 
 | ID | Observable criterion | Kind | How I check it |
 | --- | --- | --- | --- |
-| AC1 | | | |
-| AC2 | | | |
-| AC3 | | | |
-| AC4 | | | |
+| AC1 | With 20 seats left, name `Aigerim` and seats `2` shows **Reserved 2 seat(s) for Aigerim. Seats left: 18**, the counter shows 18 and Aigerim appears in the list | normal | T1, T2 |
+| AC2 | Seats that are not a whole number from 1 to 4 (`0`, `5`, `2.5`, `two`, empty) show **Choose 1 to 4 seats** and the seats left do not change | invalid input | T3, T4, T6, T7 |
+| AC3 | A name shorter than 2 or longer than 30 characters after trimming (empty included) shows **Enter a name of 2 to 30 characters** and the seats left do not change | invalid input | T5, T12 |
+| AC4 | A second request under a name that already has a reservation (any letter case, surrounding spaces ignored) shows **<name> already has a reservation** and the seats left do not change | failure | T8, T9 |
+| AC5 | A request for more seats than are left shows **Only N seat(s) left**, and with 0 left any request shows **The event is full**; the seats left do not change | failure | T10, T11 |
+| AC6 | A request for exactly the seats left (4 of 4) is confirmed and the counter shows 0 | normal | T13 |
 
 ### 2.3 Feature contract
 
 | Part | Specification |
 | --- | --- |
-| Inputs (types, allowed ranges) | |
-| Outputs | |
-| Rules | |
-| Error feedback | |
+| Inputs (types, allowed ranges) | `name`: text, 2–30 characters after trimming surrounding spaces (any characters); `seats`: text typed by the user that must be a whole number 1–4 (digits only, e.g. `3`); state: the list of confirmed reservations (name, seats); constant `CAPACITY = 20` |
+| Outputs | `status`: `CONFIRMED` or `REJECTED`; `message`: one line of text; `seatsLeft`: whole number 0–20 after the request; on CONFIRMED the reservation (trimmed name, seats) is added to the list |
+| Rules | R1 name is checked first, R2 then seats, R3 then duplicates (trimmed name compared case-insensitively with the confirmed names), R4 then capacity: if seatsLeft = 0 → full, if seats > seatsLeft → not enough; R5 otherwise CONFIRMED and seatsLeft = seatsLeft − seats; R6 a REJECTED request changes nothing; the first failing rule decides the message |
+| Error feedback | R1 `Enter a name of 2 to 30 characters` · R2 `Choose 1 to 4 seats` · R3 `<name> already has a reservation` · R4 `The event is full` / `Only N seat(s) left` · success `Reserved N seat(s) for <name>. Seats left: M` |
 
 Example data, at least three rows:
 
 | # | Input | Expected result |
 | --- | --- | --- |
-| 1 | | |
-| 2 | | |
-| 3 | | |
+| 1 | empty event (20 left); `Aigerim`, `2` | CONFIRMED · `Reserved 2 seat(s) for Aigerim. Seats left: 18` · 18 left |
+| 2 | 20 left; `Dana`, `5` | REJECTED · `Choose 1 to 4 seats` · 20 left |
+| 3 | Aigerim holds 2 (18 left); ` aigerim `, `1` | REJECTED · `aigerim already has a reservation` · 18 left |
+| 4 | 2 left; `Bolat`, `3` | REJECTED · `Only 2 seat(s) left` · 2 left |
+| 5 | 0 left; `Bolat`, `1` | REJECTED · `The event is full` · 0 left |
 
 ---
 
@@ -143,14 +168,20 @@ At least eight cases, T1–T8, written **before** either version was built. **Ca
 
 | ID | Category | Input | Expected | Code-based observed | Code verdict | Low-code observed | Low-code verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | | | | | | | |
-| T2 | | | | | | | |
-| T3 | | | | | | | |
-| T4 | | | | | | | |
-| T5 | | | | | | | |
-| T6 | | | | | | | |
-| T7 | | | | | | | |
-| T8 | | | | | | | |
+| T1 | normal | 20 left; name `Aigerim`, seats `2` | CONFIRMED · `Reserved 2 seat(s) for Aigerim. Seats left: 18` · 18 left | | | | |
+| T2 | normal | Aigerim holds 2 (18 left); `Dana`, `3` | CONFIRMED · `Reserved 3 seat(s) for Dana. Seats left: 15` · 15 left | | | | |
+| T3 | boundary | 20 left; `Dana`, `5` (one past the maximum) | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
+| T4 | boundary | 20 left; `Dana`, `0` (one below the minimum) | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
+| T5 | invalid | 20 left; name empty, `2` | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | | | | |
+| T6 | invalid | 20 left; `Arman`, `2.5` | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
+| T7 | invalid | 20 left; `Arman`, `two` | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
+| T8 | repeated | Aigerim holds 2 (18 left); `Aigerim`, `1` (second submission) | REJECTED · `Aigerim already has a reservation` · 18 left | | | | |
+| T9 | repeated | Aigerim holds 2 (18 left); `␠AIGERIM␠`, `2` (other case, spaces) | REJECTED · `AIGERIM already has a reservation` · 18 left | | | | |
+| T10 | error | Org1–Org5 hold 4+4+4+4+2 (2 left); `Bolat`, `3` | REJECTED · `Only 2 seat(s) left` · 2 left | | | | |
+| T11 | error | Org1–Org5 hold 4 each (0 left); `Bolat`, `1` | REJECTED · `The event is full` · 0 left | | | | |
+| T12 | boundary | 20 left; a name of 31 letters `A`, `1` | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | | | | |
+| T13 | boundary | Org1–Org4 hold 4 each (4 left); `Bolat`, `4` (exactly the seats left) | CONFIRMED · `Reserved 4 seat(s) for Bolat. Seats left: 0` · 0 left | | | | |
+| T14 | boundary | 20 left; `Al` (2 characters, shortest allowed), `1` | CONFIRMED · `Reserved 1 seat(s) for Al. Seats left: 19` · 19 left | | | | |
 
 ---
 
