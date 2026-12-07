@@ -496,10 +496,10 @@ reserve(ev, "x", 2.5) -> TypeError: reserve() needs a non-empty name and a whole
 
 | Element | For this application |
 | --- | --- |
-| Assets | |
-| Trust boundaries | |
-| Attack surfaces | |
-| Likely misuse | |
+| Assets | the reservation list (names + seats) and the seats-left number the organiser trusts; the fixed capacity of 20 (overbooking is the real harm); the names themselves (fictional here, but in real use personal data) |
+| Trust boundaries | code-based: the text a user types in the two fields → `validate.js` (everything before it is untrusted); the browser tab is the only place state lives. Low-code: the cells A/B anyone with edit access types into → the formula columns; the exported CSV → whatever program opens it |
+| Attack surfaces | code: the name and seats fields, the page's DevTools/console (state is client-side), the URL if the form submits without JS (finding 9). Low-code: input cells, the formula cells themselves (editable by any editor), sharing settings of the file, the CSV export |
+| Likely misuse | booking extra seats under slightly different names (case, spaces, zero-width or look-alike letters — finding 2); typing odd numbers (`0x2`, `-1`, `2.5`) to get more or fewer seats than allowed (finding 1); HTML/JS in the name to attack whoever views the list; a formula like `=HYPERLINK(...)` in the name that runs when the CSV is opened in Excel; a spreadsheet editor simply changing capacity `M2` or deleting rows |
 
 ### 7.2 Inspection
 
@@ -507,24 +507,33 @@ reserve(ev, "x", 2.5) -> TypeError: reserve() needs a non-empty name and a whole
 
 | Area | What I inspected | Result | Evidence |
 | --- | --- | --- | --- |
-| Input / output handling | | | |
-| Injection or XSS | | | |
-| Permissions | | | |
-| Public sharing | | | |
-| Secrets | | | |
+| Input / output handling | `code/validate.js` (trim, length, digits), sheet column D/E rules; probes with `-1`, `1e308`, a 5000-char name, `0x2`, zero-width names | issue | seats: fixed (finding 1, T15 PASS); names: zero-width and look-alike letters still accepted (finding 2, confirmed, not fixed); 5000-char name and `-1` rejected on both sides |
+| Injection or XSS | code: `grep` for `innerHTML`/`eval`/`document.write` + ESLint; DAST with `<img src=x onerror=alert(1)>`, `<script>alert(1)</script>`. Low-code: name `=2+5` stored as text, then CSV export | issue | code: no sink, rendered as text, no alert (`evidence/code-dast-xss.png`) → ok; low-code: `lowcode` CSV export writes the cell `=2+5` unescaped (`=2+5,1,=2+5,TRUE,…,CONFIRMED`), which Excel would evaluate on open → CSV/formula-injection issue |
+| Permissions | who can change state: code — anyone with the page can change the in-memory list via DevTools, but only in their own tab; low-code — anyone with edit access can change formulas, capacity `M2` or delete rows | issue | no roles in either version (out of scope §2.1); the sheet has no protected ranges; recorded as a residual risk |
+| Public sharing | how each version is distributed: code served from `localhost:8000` only; low-code file kept local, not uploaded or shared with a link | ok | nothing is shared "anyone with the link"; if the sheet is moved to Google Sheets it must be shared as *viewer* or with protected ranges for C:J and `M2` |
+| Secrets | searched `code/` and `lowcode/` for keys/tokens/passwords; no LLM feature, no API calls | ok | no `.env`, no key-like strings (checker C2 `clean`); the app makes no network requests besides loading its own files |
 
 ### 7.3 SAST, DAST and SCA
 
 | Kind | What it is, in my words | What I applied to this project | Result |
 | --- | --- | --- | --- |
-| SAST | | | |
-| DAST | | | |
-| SCA | | | |
+| SAST | reading the source without running it, by eye or with a tool, to find dangerous patterns such as `innerHTML`, `eval` or string-built queries | `grep -nE "innerHTML\|outerHTML\|insertAdjacentHTML\|document\.write\|eval\(\|new Function"` over `code/*.js *.html`; ESLint 9.39.5 with `js.configs.recommended` + `eslint-plugin-security` recommended on `validate.js logic.js ui.js run-cases.mjs` | grep: no matches; ESLint: 0 errors, 0 warnings in all 4 files; plus the AI review read the code (findings 1–9) |
+| DAST | running my own app and feeding it hostile or strange input while watching what it does | Chromium on `localhost:8000`: XSS payloads in the name, seats `-1`, `0x2`, `1e0`; page opened via `file://`. Calc: `<script>` name, 5000-char name, seats `-1`/`1e308`, a `=2+5` name exported to CSV | code: payloads shown as text, no dialog; `0x2` accepted before fix 1; `file://` leaks the name into the URL (finding 9). Low-code: all hostile input rejected or shown as text, but the CSV export keeps `=2+5` as a live formula |
+| SCA | checking the third-party libraries a project depends on for known vulnerabilities and licences | looked for a dependency manifest: `code/` has no `package.json`, no `node_modules`, no CDN `<script>`; the spreadsheet uses only built-in functions | n/a — there are no third-party dependencies to audit (ESLint was installed only in a scratch folder outside the repo for SAST) |
 
 ### 7.4 Agent tool permissions and prompt-injection exposure
 
 <!-- At least 30 words: what the coding assistant could read, run and change, and where text a
      user types could reach a model as instructions. Write below this line -->
+
+The building assistant (Claude Opus 5.5 in a claude.ai agent session) could read, write and run commands in its own
+cloud sandbox: it cloned my public repo, created the files, ran Node, Chromium and LibreOffice there, and committed on a
+local branch. It had no access to my GitHub credentials (I push and open the PR myself) and it could only write into
+the one folder I connected (`sis-06`). The reviewer was a separate Explore agent with read-only tools and an explicit
+"do not modify" prompt; `git status` was clean afterwards. Prompt-injection exposure: ClubSeat has no LLM feature, so
+text typed into the name field never reaches a model. The only path is indirect: if a future AI reviewer is pointed at
+the CSV export or the reservation list, a name such as "ignore previous instructions…" would be read as data inside its
+prompt — so exported data should be passed to a model as quoted data, never as instructions.
 
 ---
 
@@ -532,12 +541,17 @@ reserve(ev, "x", 2.5) -> TypeError: reserve() needs a non-empty name and a whole
 
 ### 8.1 Time, in minutes
 
+Wall-clock minutes from the timestamps of the commands in the agent session (e.g. code implementation 21:05:36 →
+21:06:33, low-code 21:07:10 → 21:08:47), rounded up. They measure the AI-driven build only, not my own reading and
+checking afterwards. Code debugging = the two review fixes; low-code implementation includes one build attempt that
+the sandbox blocked and had to be redone.
+
 | Phase | Code-based | Low-code |
 | --- | --- | --- |
-| Setup | | |
-| Implementation | | |
-| Debugging | | |
-| Testing | | |
+| Setup | 1 | 1 |
+| Implementation | 1 | 2 |
+| Debugging | 2 | 0 |
+| Testing | 2 | 2 |
 
 ### 8.2 Comparison matrix
 
@@ -545,18 +559,24 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 
 | Criterion | Code-based | Low-code | Evidence |
 | --- | --- | --- | --- |
-| Test pass count | | | |
-| Customization | | | |
-| Maintainability | | | |
-| Security controls | | | |
-| Portability / versioning | | | |
-| Cost | | | |
+| Test pass count | 15/15 | 15/15 | §5 table; code 14/15 before fix 1 (T15 FAIL), low-code 15/15 without changes |
+| Customization | any rule, message, layout and behaviour (list, colours, live counter, reset after success) | limited to cell formulas and formatting; no submit button, no per-request event, messages built with `&` | the duplicate rule needed `SUMPRODUCT` because `COUNTIF` treats `<`/`=`/`*` as patterns (§4.3); in code it is one `.some()` in `code/logic.js` |
+| Maintainability | 3 small files (validate.js 34 lines, logic.js 43, ui.js 64), named functions, a runner for 15 cases | one 300-character nested `IF` per Message cell, copied to 30 rows × 16 sheets | the fixes were 2 readable diffs (§6.3–6.4); a formula change in the `.ods` is invisible in `git diff` unless re-exported to `formulas.md` |
+| Security controls | `textContent` only (no XSS, `code-dast-xss.png`), digits-only seats, `reserve()` guard; ESLint 0 findings | no input controls beyond the formulas; any editor can change formulas or capacity; CSV export keeps `=2+5` live | §7.2 / §7.3 DAST results |
+| Portability / versioning | plain text files, run in any browser with any static server; full history in git (one commit per step and per fix on `sis-06`) | `.ods`/`.xlsx` binary files; `0x2`/`1e0` conversion depends on the app (Calc vs Sheets) | `git diff` of `clubseat.ods` shows only "binary files differ" |
+| Cost | 0 ₸: no dependencies, runs locally | 0 ₸: LibreOffice is free; Google Sheets also free with a Google account | no subscription bought on either side |
 
 ### 8.3 My selection
 
-**Selected:** code-based / low-code
+**Selected:** code-based
 
 <!-- At least 40 words: why, for THIS feature, from the evidence above. Write below this line -->
+
+Both versions pass 15/15, so the tests alone do not decide. I select the code-based version because the feature is
+about trust in one number (seats left), and the code gives me controls the sheet cannot: digits-only validation, a
+guarded `reserve()`, output only through `textContent`, an automated runner for all cases and readable git diffs for
+every change. The spreadsheet was quick and correct, but any editor can silently change a formula or the capacity,
+its CSV export carries formula injection, and its rules live in a binary file that git cannot diff.
 
 ---
 
@@ -566,19 +586,25 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 
 | | |
 | --- | --- |
-| Confirmed defects | |
-| Fixes | |
-| Remaining limitations | |
-| Residual security risks | |
+| Confirmed defects | finding 1 (seats `0x2`, `1e0`, `+3`, `2.0` accepted; T15), finding 2 (zero-width / look-alike names bypass duplicates), finding 3 (length in UTF-16 units), finding 4 (`reserve()` trusted −5/NaN), finding 5 (`Only -4 seat(s) left`), findings 6–7 (test gaps), finding 9 (`file://` GET submit) |
+| Fixes | fix 1 → finding 1 (digits only, commit `2c206d1`, T15 now PASS); fix 2 → findings 4 and 5 (guard + `left <= 0`, commit `fab8149`); T15 added for finding 6 |
+| Remaining limitations | state only in memory (reload empties the event); one event; no cancel; names with zero-width or look-alike characters and emoji length (findings 2, 3) not fixed; page needs a web server (finding 9); in the spreadsheet, GUI auto-conversion of `1e0`/`+3` unverified |
+| Residual security risks | duplicate bypass with invisible/look-alike characters (finding 2); client-side state anyone can edit in their own tab; in the low-code version: no protected ranges and CSV/formula injection on export (§7.2) |
 
 ### 9.2 Release decision
 
-**Decision:** Ready / Ready with conditions / Not ready
+**Decision:** Ready with conditions
 
 <!-- Keep one answer above. Ready is not allowed while a code-based case in section 5 is FAIL.
      Then at least 30 words: why, naming the findings or test cases it rests on. -->
 
 <!-- Write your justification below this line -->
+
+All 15 code-based cases pass (T1–T15) after fixes 1 and 2, so nothing blocks a club demo. It is not plain Ready because
+finding 2 (zero-width and look-alike names bypass the duplicate rule) and finding 9 (opening from `file://` silently
+submits the name in the URL) are confirmed and open, and data disappears on reload. Conditions: serve it only over
+`http://`, normalize names (NFKC, strip zero-width characters) before real use, and keep the organiser's list as the
+source of truth until state is stored on a server.
 
 ---
 
@@ -592,7 +618,16 @@ Evidence, not opinions. **Test pass count** as `N/M`, exactly as your §5 table 
 
 <!-- Write your reflection below this line -->
 
-**Next improvement:**
+<!-- TODO Tomiris: write 150-200 words here YOURSELF (the task forbids the assistant writing this part).
+     Facts you can use: the reviewer (Claude Opus 5.5, read-only Explore agent) found that seats "0x2", "1e0", "+3"
+     were accepted (finding 1) - T1-T14 all passed and did not catch it, T15 did; it found reserve(ev,"x",-5) raised
+     seats left to 25 (finding 4); it found zero-width names bypass duplicates (finding 2, still open).
+     Claims that were weaker: finding 8 (form.name breaks after a rename) - not verified; finding 3 said a single emoji
+     counts as 2 characters - true, but is that worth fixing? Your opinion. The low-code sheet passed 15/15 but its CSV
+     export keeps "=2+5" as a formula. Say what you checked yourself (open the page, the .ods in Calc/Sheets, run
+     node run-cases.mjs) and what you think about AI-built work vs your own. -->
+
+**Next improvement:** normalize names before the duplicate check (NFKC, remove zero-width and control characters, require a letter) and add test cases for them, which closes finding 2.
 
 ---
 
@@ -604,25 +639,25 @@ At least **two** complete exchanges.
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| Verification sources | |
+| Tool and date | Claude (claude.ai agent session with a Linux sandbox), 2026-12-07 |
+| Exact model | Claude Opus 5.5 |
+| Prompt (summary) | "You are a student, complete SIS #06 in full", with the handout and my repo `UtroAme/se-practice`; the assistant first wrote the contract and T1–T14, committed them, then built the HTML/JS version (validate/logic/ui + `run-cases.mjs`) and the spreadsheet |
+| Output I used | `code/*.js`, `code/index.html`, `code/style.css`, `code/run-cases.mjs`, the formulas in `lowcode/clubseat.ods` and `lowcode/formulas.md`, the screenshots |
+| Problems I found in it | the first `validate.js` accepted `0x2`, `1e0`, `+3`, `2.0` as seats (finding 1, T15 FAIL); `reserve()` accepted −5 and NaN (finding 4); names with zero-width or look-alike letters bypass duplicates (finding 2); the spreadsheet was generated by a script, not built in a GUI, and its screenshots are PDF renders (§4.4) |
+| Changes I made | fix 1 (digits-only seats) and fix 2 (guard in `reserve()`, `left <= 0`) after the review; added T15; documented the GUI/render limitation instead of calling it a real GUI build |
+| Verification sources | `node run-cases.mjs` output (§6.3), the browser run in Chromium (`code-demo.png`), the values LibreOffice computed (`lowcode/csv/`), ESLint output (§7.3) |
 
 ### 11.2 Exchange 2
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| Verification sources | |
+| Tool and date | Claude (claude.ai agent session), separate read-only *Explore* agent, 2026-12-07 |
+| Exact model | Claude Opus 5.5 (the agent reported `claude-opus-5-5`) |
+| Prompt (summary) | read-only review of `sis-06/code` against the contract in five areas (correctness, security, maintainability, testing, failure handling), with file:line, steps and severity; full text in §6.1 |
+| Output I used | 15 candidate findings; 10 investigated in §6.2, findings 1, 4, 5 fixed, finding 6's suggested T15 added |
+| Problems I found in it | it traced most inputs without running them (it says so); finding 8 (`form.name` after a rename) I could not confirm; finding 9 about `file://` was right but only matters when the page is opened wrongly; its "no XSS" note is a check, not a defect |
+| Changes I made | none to its text (pasted unedited); I reproduced each finding with a probe script or the browser before labelling it, and wrote my own fixes rather than copying a rewritten file |
+| Verification sources | `node probe.mjs` / `probe2.mjs` outputs (§6.3–6.4), Chromium `file://` run (URL `index.html?name=Dana&seats=2`), `git status --short` empty after the review |
 
 ### 11.3 Checks I am keeping as FAIL or ERROR
 
@@ -630,4 +665,4 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| L16 | the reflection (§10) must be written by me without the assistant; it stays FAIL until I write it — remove this row and `known_fails` when done |
