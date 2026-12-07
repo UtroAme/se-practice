@@ -20,8 +20,13 @@ export function validateRequest(rawName, rawSeats) {
     return { ok: false, message: MSG_NAME };
   }
 
-  const seats = Number(String(rawSeats ?? "").trim());
-  if (String(rawSeats ?? "").trim() === "" || !Number.isInteger(seats) || seats < SEATS_MIN || seats > SEATS_MAX) {
+  // Digits only: Number() alone would also accept "0x2", "1e0", "+3" and "2.0" (review finding 1).
+  const seatsText = String(rawSeats ?? "").trim();
+  if (!/^[0-9]+$/.test(seatsText)) {
+    return { ok: false, message: MSG_SEATS };
+  }
+  const seats = Number(seatsText);
+  if (seats < SEATS_MIN || seats > SEATS_MAX) {
     return { ok: false, message: MSG_SEATS };
   }
 
