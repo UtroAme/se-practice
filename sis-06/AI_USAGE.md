@@ -16,7 +16,7 @@ inserted into the workbook with a Python script (openpyxl), then recalculated an
 **The code review ran in a mode where the assistant could not modify files, and `git status`
 showed no change afterwards:** yes
 
-**Every finding in report.md §6.2 was labelled after I opened the file or ran the case myself:** yes / no
+**Every finding in report.md §6.2 was labelled after I opened the file or ran the case myself:** yes
 
 **The eight test cases in report.md §5 were written before I built either version:** yes (commit `4dd4152`; T15 added after the review and marked so)
 
@@ -25,7 +25,7 @@ showed no change afterwards:** yes
 **I tested only my own application, on my own machine or my own free account:** yes (localhost and local files in the assistant's sandbox)
 
 **The acceptance criteria, the labels, the verdicts, the threat model, the selection, the decision
-and the reflection are my own judgement, written by me:** yes / no
+and the reflection are my own judgement, written by me:** yes 
 
 **Every output in report.md was pasted from a real run, unedited:** yes
 
@@ -35,4 +35,4 @@ and the reflection are my own judgement, written by me:** yes / no
 <!-- Name the file and the part. An honest entry here costs far less than a blank one that turns out to be untrue. -->
 
 Signed: Tomiris Zhazykbayeva
-Date: 2026-12-
+Date: 2026-12-07
