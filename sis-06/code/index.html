@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClubSeat — reserve seats</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>ClubSeat</h1>
+  <p class="sub">Robotics Club evening meetup (fictional) · 20 seats</p>
+
+  <form id="form" novalidate>
+    <label>Your name
+      <input name="name" autocomplete="off" placeholder="e.g. Aigerim">
+    </label>
+    <label>Seats (1 to 4)
+      <input name="seats" inputmode="numeric" placeholder="1-4">
+    </label>
+    <button type="submit">Reserve</button>
+  </form>
+
+  <p id="message" role="status" aria-live="polite"></p>
+  <p class="counter">Seats left: <strong id="left">20</strong></p>
+
+  <h2>Reservations</h2>
+  <ul id="list"></ul>
+
+  <script type="module" src="ui.js"></script>
+</body>
+</html>
