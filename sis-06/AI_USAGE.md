@@ -33,6 +33,17 @@ and the reflection are my own judgement, written by me:** yes
 
 **Anything I accepted from the AI without fully understanding it:**
 <!-- Name the file and the part. An honest entry here costs far less than a blank one that turns out to be untrue. -->
+- `lowcode/clubseat.ods`, column F (duplicate check): the formula
+  `SUMPRODUCT((C$1:C3=C4)*(H$1:H3="CONFIRMED"))>0`. I understand what it does (counts earlier
+  confirmed rows with the same name), but not exactly why COUNTIF would break on names
+  starting with `<` or `=`; I took that from the assistant and did not test COUNTIF myself.
+- `code/ui.js:55`, `form.name.value`: I did not know a form input named "name" overrides the
+  form's own `name` property (finding 8); I accepted that it works because the browser run
+  and the screenshot show it working.
+- `code/validate.js`, the regex `/^[0-9]+$/` from fix 1: I understand it means "digits only",
+  but I relied on the assistant for why `Number("0x2")` returns 2.
+- Report §7.3: the ESLint run with `eslint-plugin-security` was done by the assistant in its
+  sandbox; I did not run ESLint on my own computer.
 
 Signed: Tomiris Zhazykbayeva
 Date: 2026-12-07
