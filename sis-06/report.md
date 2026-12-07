@@ -95,21 +95,34 @@ The file in `code/` for each part (add the function name if you like: `code/logi
 
 | Part | File in `code/` | What it does |
 | --- | --- | --- |
-| Input validation | | |
-| Core logic | | |
-| User-facing output | | |
+| Input validation | `code/validate.js`: `validateRequest` | trims the name and checks 2–30 characters; checks that seats are digits only and 1–4; returns clean values or the error message (`MSG_NAME`, `MSG_SEATS`) |
+| Core logic | `code/logic.js`: `reserve`, `seatsLeft`, `createEvent` | the rules on validated values: duplicate (case-insensitive) → full → not enough → confirm; changes the state only on CONFIRMED |
+| User-facing output | `code/ui.js`: `messageFor`, `handleRequest`, `render` | turns a decision into the one-line message, updates the counter, the message colour and the list with `textContent`; `code/index.html` + `code/style.css` are the page |
 
 ### 3.2 Build and run
 
 The commands, exactly as in `code/README.md`:
 
 ```text
-(paste here)
+cd sis-06/code
+python -m http.server 8000
+# open http://localhost:8000 in the browser
+
+cd sis-06/code
+node run-cases.mjs            # all cases
+node run-cases.mjs T8 T9      # only some cases
 ```
 
 ### 3.3 Demonstration
 
 <!-- Name the screenshot(s) in evidence/ (code-....png) and say what each shows. Write below this line -->
+
+- `evidence/code-demo.png` — the page served by `python -m http.server 8000` in Chromium: `Aigerim` 2 seats and `Dana`
+  3 seats were confirmed (list shows both, counter 15), then ` AIGERIM ` was rejected with the red message
+  **AIGERIM already has a reservation** and the counter stayed at 15 (AC1, AC4).
+- `evidence/code-dast-xss.png` — the DAST probe of §7.3: the names `<img src=x onerror=alert(1)>` and
+  `<script>alert(1)</script>` appear as plain text in the message and the list; no alert dialog fired.
+- The text output of `node run-cases.mjs` is pasted in §6.3 (15/15 after the fixes).
 
 ### 3.4 AI prompts, edits and my own decisions
 
@@ -118,9 +131,12 @@ The commands, exactly as in `code/README.md`:
 
 | # | Kind | What | Why |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | prompt | Asked Claude (Opus 5.5) to build the feature from §2.3 in plain HTML/JS with three separate files for validation, logic and output, plus a runner for the §5 cases | the contract and the cases existed first (commit `4dd4152`), so the code was built from them |
+| 2 | decision | No framework and no npm dependencies: ES modules + `python -m http.server` | one form does not need React; zero dependencies means SCA has nothing to audit and nothing to install |
+| 3 | decision | All output through `textContent` / `createElement`, never `innerHTML` | names are free text typed by users; this closes XSS by construction (checked in §7.3 DAST) |
+| 4 | decision | `logic.js` returns a reason code (`duplicate`, `full`, `not-enough`, `ok`) and only `ui.js` builds the sentence | keeps the rules testable without the DOM and keeps the wording in one output layer |
+| 5 | decision | A REJECTED request returns before `push`, so state changes only on CONFIRMED; the runner checks the state did not change | AC2–AC5 all say "the seats left do not change" |
+| 6 | edit | After the review: seats must match `/^[0-9]+$/` (fix 1) and `reserve()` throws on invalid arguments, full is `left <= 0` (fix 2) | the first version used `Number()` + `Number.isInteger`, which accepted `0x2`, `1e0`, `+3` (finding 1, T15) |
 
 ---
 
@@ -130,10 +146,10 @@ The commands, exactly as in `code/README.md`:
 
 | | |
 | --- | --- |
-| Platform | |
-| Plan (`free` and its name) | |
-| Built-in AI used? (`no` / `yes`: what it generated) | |
-| Export in `lowcode/` (the file names, or `none`: see `lowcode/README.md`) | |
+| Platform | LibreOffice Calc 24.2 (spreadsheet with formulas, no code); workbook also opens in Google Sheets / Excel |
+| Plan (`free` and its name) | free (open-source desktop app, no account, no subscription) |
+| Built-in AI used? (`no` / `yes`: what it generated) | no — Calc has no built-in AI; the formulas were written with Claude (see §4.4 and §11) |
+| Export in `lowcode/` (the file names, or `none`: see `lowcode/README.md`) | `lowcode/clubseat.ods` (native), `lowcode/clubseat.xlsx`, `lowcode/csv/clubseat-*.csv` (computed values of every sheet), `lowcode/formulas.md` (every formula as text) |
 
 ### 4.2 Configuration
 
@@ -141,22 +157,35 @@ How each part of the contract (§2.3) is configured in the builder.
 
 | Part | How I configured it |
 | --- | --- |
-| Inputs | |
-| Rules | |
-| Outputs | |
-| Sample data | |
-| Expressions | |
+| Inputs | sheet `Requests`: column A *Name (input)* and column B *Seats (input)*, one request per row in the order they arrive (like a form-responses sheet); light-blue cells are the only cells a user types in |
+| Rules | helper columns per row: C `TRIM` name, D name length 2–30, E seats is a number, whole, 1–4, F duplicate = a CONFIRMED row above with the same clean name (`=` comparison is case-insensitive), G seats left before = capacity `M2` − `SUMIF` of confirmed seats above; H applies R1→R4 in order with nested `IF` |
+| Outputs | H *Status* (`CONFIRMED`/`REJECTED`), I *Message* (exact §2.3 wording, built with `&`), J *Seats left after*; the last filled J is the current seats left |
+| Sample data | `Requests` holds the §2.3 style examples (Aigerim 2, Dana 3, ` aigerim ` 1, Arman 2.5, Bolat two, empty name, Erlan 4); sheets `T1`–`T15` hold one test case each (starting rows + the request under test) |
+| Expressions | full list in `lowcode/formulas.md`; e.g. F4 `=SUMPRODUCT((C$1:C3=C4)*(H$1:H3="CONFIRMED"))>0`, E4 `=IF(ISNUMBER(B4),AND(B4=INT(B4),B4>=1,B4<=4),FALSE())` |
 
 ### 4.3 Restrictions and workarounds
 
 | Restriction | Workaround |
 | --- | --- |
-| | |
+| A spreadsheet has no "submit" button or event: every row is recalculated, nothing is "rejected" from being stored | a request is a row; the formulas decide its Status, and REJECTED rows are excluded from the seat count by `SUMIF(...,"CONFIRMED",...)` — so a rejected request changes nothing (R6) |
+| `COUNTIF`/`COUNTIFS` treat the criterion as a pattern: a name starting with `<`, `>` or `=` becomes a comparison and `*`/`?` become wildcards | duplicate check written with `SUMPRODUCT((C$1:C3=C4)*...)`, an exact (case-insensitive) comparison |
+| No real loops or state: "seats left" must be recomputed from all rows above each row | `$M$2-SUMIF(H$1:H{r-1},"CONFIRMED",B$1:B{r-1})` with a growing range; fine for 30 rows, slow for thousands |
+| Typing in a cell auto-converts input: `2.5` becomes a number, `two` stays text, and in the Calc GUI `1e0` or `+3` would likely be turned into the number 1 / 3 before any formula sees it | rule E rejects text and non-whole numbers; the auto-conversion of `1e0`/`+3` is **unverified** (I had no GUI) and listed as a limitation in §9.1 |
+| Two people typing in the same row at once (shared sheet) would overwrite each other | out of scope (single organiser types the requests); recorded as a residual risk |
+| No version control of formulas inside the file | formulas exported as text to `lowcode/formulas.md`, so a change shows up in `git diff` |
 
 ### 4.4 Incomplete, mocked or simulated
 
 <!-- Everything in the low-code version that is incomplete, mocked or simulated, clearly labelled.
      "None" only if it is true. Write below this line -->
+
+- **Not built in a GUI.** The assistant has no screen, so it wrote the workbook (formulas, colours, test sheets) with a
+  short Python script (openpyxl) and then opened, recalculated and saved it with LibreOffice Calc in headless mode. The
+  result is an ordinary spreadsheet: every rule is a visible formula and can be edited in Calc or Google Sheets.
+- **Screenshots are renders.** `evidence/lowcode-requests.png` and `evidence/lowcode-T9-duplicate.png` are Calc's own
+  PDF export of the sheets converted to PNG, not a photo of the Calc window.
+- **No form in front of the sheet.** Requests are typed into rows A/B directly; a Google Form or Calc form control was not
+  added. Nothing is mocked: every low-code observed result in §5 is a value Calc computed (see `lowcode/csv/`).
 
 ---
 
@@ -166,22 +195,27 @@ At least eight cases, T1–T8, written **before** either version was built. **Ca
 `boundary`, `invalid`, `repeated`, `error`, every one at least once. **Verdict:** `PASS`, `FAIL`,
 `SIMULATED` or `NOT RUN`. A simulated result is never `PASS`.
 
+T1–T14 were committed before either version existed (commit `4dd4152`, *test cases before implementation*). T15 was
+added after the review to reproduce finding 1. Code-based observed = output of `node run-cases.mjs` (§6.3) and the
+browser run; low-code observed = the values LibreOffice Calc computed on sheets `T1`–`T15` (`lowcode/csv/`). ␠ = a space.
+
 | ID | Category | Input | Expected | Code-based observed | Code verdict | Low-code observed | Low-code verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | normal | 20 left; name `Aigerim`, seats `2` | CONFIRMED · `Reserved 2 seat(s) for Aigerim. Seats left: 18` · 18 left | | | | |
-| T2 | normal | Aigerim holds 2 (18 left); `Dana`, `3` | CONFIRMED · `Reserved 3 seat(s) for Dana. Seats left: 15` · 15 left | | | | |
-| T3 | boundary | 20 left; `Dana`, `5` (one past the maximum) | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
-| T4 | boundary | 20 left; `Dana`, `0` (one below the minimum) | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
-| T5 | invalid | 20 left; name empty, `2` | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | | | | |
-| T6 | invalid | 20 left; `Arman`, `2.5` | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
-| T7 | invalid | 20 left; `Arman`, `two` | REJECTED · `Choose 1 to 4 seats` · 20 left | | | | |
-| T8 | repeated | Aigerim holds 2 (18 left); `Aigerim`, `1` (second submission) | REJECTED · `Aigerim already has a reservation` · 18 left | | | | |
-| T9 | repeated | Aigerim holds 2 (18 left); `␠AIGERIM␠`, `2` (other case, spaces) | REJECTED · `AIGERIM already has a reservation` · 18 left | | | | |
-| T10 | error | Org1–Org5 hold 4+4+4+4+2 (2 left); `Bolat`, `3` | REJECTED · `Only 2 seat(s) left` · 2 left | | | | |
-| T11 | error | Org1–Org5 hold 4 each (0 left); `Bolat`, `1` | REJECTED · `The event is full` · 0 left | | | | |
-| T12 | boundary | 20 left; a name of 31 letters `A`, `1` | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | | | | |
-| T13 | boundary | Org1–Org4 hold 4 each (4 left); `Bolat`, `4` (exactly the seats left) | CONFIRMED · `Reserved 4 seat(s) for Bolat. Seats left: 0` · 0 left | | | | |
-| T14 | boundary | 20 left; `Al` (2 characters, shortest allowed), `1` | CONFIRMED · `Reserved 1 seat(s) for Al. Seats left: 19` · 19 left | | | | |
+| T1 | normal | 20 left; name `Aigerim`, seats `2` | CONFIRMED · `Reserved 2 seat(s) for Aigerim. Seats left: 18` · 18 left | CONFIRMED · `Reserved 2 seat(s) for Aigerim. Seats left: 18` · 18 left | PASS | CONFIRMED · `Reserved 2 seat(s) for Aigerim. Seats left: 18` · 18 left | PASS |
+| T2 | normal | Aigerim holds 2 (18 left); `Dana`, `3` | CONFIRMED · `Reserved 3 seat(s) for Dana. Seats left: 15` · 15 left | CONFIRMED · `Reserved 3 seat(s) for Dana. Seats left: 15` · 15 left | PASS | CONFIRMED · `Reserved 3 seat(s) for Dana. Seats left: 15` · 15 left | PASS |
+| T3 | boundary | 20 left; `Dana`, `5` (one past the maximum) | REJECTED · `Choose 1 to 4 seats` · 20 left | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS |
+| T4 | boundary | 20 left; `Dana`, `0` (one below the minimum) | REJECTED · `Choose 1 to 4 seats` · 20 left | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS |
+| T5 | invalid | 20 left; name empty, `2` | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | PASS | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | PASS |
+| T6 | invalid | 20 left; `Arman`, `2.5` | REJECTED · `Choose 1 to 4 seats` · 20 left | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS |
+| T7 | invalid | 20 left; `Arman`, `two` | REJECTED · `Choose 1 to 4 seats` · 20 left | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS | REJECTED · `Choose 1 to 4 seats` · 20 left | PASS |
+| T8 | repeated | Aigerim holds 2 (18 left); `Aigerim`, `1` (second submission) | REJECTED · `Aigerim already has a reservation` · 18 left | REJECTED · `Aigerim already has a reservation` · 18 left | PASS | REJECTED · `Aigerim already has a reservation` · 18 left | PASS |
+| T9 | repeated | Aigerim holds 2 (18 left); `␠AIGERIM␠`, `2` (other case, spaces) | REJECTED · `AIGERIM already has a reservation` · 18 left | REJECTED · `AIGERIM already has a reservation` · 18 left | PASS | REJECTED · `AIGERIM already has a reservation` · 18 left | PASS |
+| T10 | error | Org1–Org5 hold 4+4+4+4+2 (2 left); `Bolat`, `3` | REJECTED · `Only 2 seat(s) left` · 2 left | REJECTED · `Only 2 seat(s) left` · 2 left | PASS | REJECTED · `Only 2 seat(s) left` · 2 left | PASS |
+| T11 | error | Org1–Org5 hold 4 each (0 left); `Bolat`, `1` | REJECTED · `The event is full` · 0 left | REJECTED · `The event is full` · 0 left | PASS | REJECTED · `The event is full` · 0 left | PASS |
+| T12 | boundary | 20 left; a name of 31 letters `A`, `1` | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | PASS | REJECTED · `Enter a name of 2 to 30 characters` · 20 left | PASS |
+| T13 | boundary | Org1–Org4 hold 4 each (4 left); `Bolat`, `4` (exactly the seats left) | CONFIRMED · `Reserved 4 seat(s) for Bolat. Seats left: 0` · 0 left | CONFIRMED · `Reserved 4 seat(s) for Bolat. Seats left: 0` · 0 left | PASS | CONFIRMED · `Reserved 4 seat(s) for Bolat. Seats left: 0` · 0 left | PASS |
+| T14 | boundary | 20 left; `Al` (2 characters, shortest allowed), `1` | CONFIRMED · `Reserved 1 seat(s) for Al. Seats left: 19` · 19 left | CONFIRMED · `Reserved 1 seat(s) for Al. Seats left: 19` · 19 left | PASS | CONFIRMED · `Reserved 1 seat(s) for Al. Seats left: 19` · 19 left | PASS |
+| T15 | invalid | 20 left; `Dana`, `0x2` (added after the review, finding 1) | REJECTED · `Choose 1 to 4 seats` · 20 left | REJECTED · `Choose 1 to 4 seats` · 20 left (after fix 1; before it: CONFIRMED · `Reserved 2 seat(s) for Dana. Seats left: 18`, commit `f846413`) | PASS | REJECTED · `Choose 1 to 4 seats` · 20 left (`0x2` stays text in the cell) | PASS |
 
 ---
 
@@ -193,16 +227,136 @@ How you made sure the assistant made no automatic changes, and what it was given
 
 <!-- Write below this line -->
 
+The review ran as a separate Claude agent of type *Explore*, which has read-only tools (it can read files and run
+commands but has no edit/write tool), started fresh without the conversation that built the code. The prompt forbids
+modifying files and allows only `node run-cases.mjs`. It was given the folder `sis-06/code` at commit `7cf4e85` and the
+contract. Afterwards `git status --short` printed nothing (working tree clean), so no file changed.
+
 What you sent, exactly:
 
 ```text
-(paste here)
+You are reviewing a small student project. READ-ONLY REVIEW: you may NOT modify, create, move or delete any file, and you may not run commands that change anything. Only read files (you may run `node run-cases.mjs` inside the folder to observe output, nothing else).
+
+Project: /home/claude/repo/sis-06/code — "ClubSeat", plain HTML + JavaScript ES modules. Feature: reserve 1 to 4 seats under a name for one event with capacity 20. Contract: name is 2-30 characters after trimming; seats must be a whole number 1-4 typed as digits; one reservation per name (case-insensitive, trimmed); rules checked in order name -> seats -> duplicate -> capacity; messages: "Enter a name of 2 to 30 characters", "Choose 1 to 4 seats", "<name> already has a reservation", "The event is full", "Only N seat(s) left", "Reserved N seat(s) for <name>. Seats left: M". A rejected request must change nothing. Files: validate.js (validation), logic.js (rules), ui.js (output + DOM), index.html, style.css, run-cases.mjs (test-case runner).
+
+Review the code in these five areas and name each one explicitly: 1) correctness (against the contract above), 2) security, 3) maintainability, 4) testing, 5) failure handling. For every finding give: a number, the area, the file and line number, what is wrong, a concrete input or steps that would show it, and a severity (high/medium/low). Give at least 6 candidate findings if you can find them; it is fine to include ones you are not sure about, but say how sure you are. Do not propose rewritten files, only short suggestions. At the very start of your answer state the exact model name/version you are running as, if you know it, otherwise write "not displayed".
 ```
 
 The answer, pasted unedited:
 
 ```text
-(paste here)
+Model: Opus 5.5 (claude-opus-5-5)
+
+## Review of ClubSeat (/home/claude/repo/sis-06/code)
+
+I did not change any files. The only command I ran was `node run-cases.mjs`, and all 14 cases pass (T1–T14, 14/14). Every input listed below that the runner does not cover is my own trace through the code. I did not execute those.
+
+Files reviewed:
+- /home/claude/repo/sis-06/code/validate.js
+- /home/claude/repo/sis-06/code/logic.js
+- /home/claude/repo/sis-06/code/ui.js
+- /home/claude/repo/sis-06/code/index.html
+- /home/claude/repo/sis-06/code/style.css
+- /home/claude/repo/sis-06/code/run-cases.mjs
+- /home/claude/repo/sis-06/code/README.md
+
+### Findings
+
+**1. Area: correctness. File: validate.js lines 23–24. Severity: medium. Confidence: high.**
+- **What's wrong:** The seats value is parsed with `Number(...)` plus `Number.isInteger`. That accepts strings that are not digits, which breaks the "typed as digits" rule.
+- **How to show it:**
+  - Name "Dana" with seats `0x2`, `1e0`, `+3`, `2.0`, `4.000` or `0b11`: each is CONFIRMED with 2, 1, 3, 2, 4 and 3 seats.
+  - Contract expected result: "Choose 1 to 4 seats".
+- **Suggestion:** Check the trimmed text against `/^\d+$/` (or `/^[1-4]$/`) before converting it.
+
+**2. Area: security / correctness. File: validate.js lines 18–19, logic.js line 16. Severity: medium. Confidence: high.**
+- **What's wrong:** Names are only trimmed and lower-cased. There is no Unicode normalisation and no character check, so you can get around the duplicate rule or make invisible names.
+- **How to show it:**
+  - `"Aigerim​"` (zero-width space at the end) or `"Аigerim"` (Cyrillic А) is accepted even though "Aigerim" already exists.
+  - `"​​"` passes as a 2-character name, so the list shows an empty-looking entry.
+- **Suggestion:** Apply `normalize("NFKC")`, remove zero-width and control characters, and require at least one letter.
+
+**3. Area: correctness. File: validate.js line 19. Severity: low. Confidence: high.**
+- **What's wrong:** `.length` counts UTF-16 code units, not visible characters.
+- **How to show it:** A name made of 16 emoji (one visible character each) has length 32 and is rejected. A single emoji like "😀" has length 2 and is accepted as a 2-character name.
+- **Suggestion:** Count with `[...name].length` (or `Intl.Segmenter` for full accuracy). Also decide whether names like "!!" should be allowed.
+
+**4. Area: correctness / failure handling. File: logic.js lines 23–37. Severity: medium. Confidence: high.**
+- **What's wrong:** `reserve` does not check its own inputs. It relies on every caller going through `validateRequest`. It is exported and the README presents it as the core rules API.
+- **How to show it:**
+  - `reserve(ev, "x", -5)` is CONFIRMED and seats left goes up to 25.
+  - `reserve(ev, "x", NaN)` is CONFIRMED (because `NaN > left` is false), and after that every count is NaN.
+  - `reserve(ev, 42, 1)` throws inside `toLowerCase` once any reservation exists.
+- **Suggestion:** Add a guard in `reserve` (integer between 1 and 4, non-empty string), or stop exporting it.
+
+**5. Area: correctness / failure handling. File: logic.js lines 29–33. Severity: low. Confidence: high.**
+- **What's wrong:** "Full" is tested with `left === 0`. If the state is ever over capacity (left < 0), the user sees a meaningless message.
+- **How to show it:** Use an event with 21 seats taken, for example after finding 4 or the way run-cases pushes fixtures directly. Book 1 seat. The result is "Only -1 seat(s) left" instead of "The event is full".
+- **Suggestion:** Use `left <= 0`.
+
+**6. Area: testing. File: run-cases.mjs lines 17–32. Severity: medium. Confidence: high.**
+- **What's wrong:** Important cases are missing, and that is why finding 1 was not caught:
+  - Non-digit numbers such as `0x2`, `1e0`, `+2`.
+  - Empty or whitespace-only seats.
+  - A whitespace-only name like `"   "`.
+  - Boundary names of exactly 1 and exactly 30 characters.
+  - The check order: a bad name together with bad seats should give the name message; a duplicate on a full event should give the duplicate message.
+  - Several requests in a row on the same event.
+- **How to show it:** Add `["T15", createEvent(), "Dana", "0x2", "REJECTED", "Choose 1 to 4 seats", 20]`. It would fail today.
+
+**7. Area: testing. File: run-cases.mjs line 41. Severity: low. Confidence: high.**
+- **What's wrong:** The "state unchanged" check is skipped for CONFIRMED cases. Nothing confirms that exactly one entry with the trimmed name and the right seat count was added.
+- **Also:** Fixtures (lines 6–15) push straight into `reservations` instead of going through `reserve`, so they could build a state the app cannot actually reach.
+- **How to show it:** A bug that stores the untrimmed name, or pushes twice, would still pass T1, T2, T13 and T14 as long as the message and `left` are correct.
+- **Suggestion:** For CONFIRMED cases, compare the length before and after plus the last entry.
+
+**8. Area: testing. File: ui.js lines 33–64 (no tests). Severity: low. Confidence: high.**
+- **What's wrong:** The DOM code is never tested: `render`, `start`, the `form.reset()` after a confirmation, and the error/ok CSS class.
+- **How to show it:** If `render` set `className` the wrong way round, every runner case would still pass.
+- **Suggestion:** Write a manual test checklist, or run a small jsdom test.
+
+**9. Area: maintainability. File: ui.js line 55. Severity: low. Confidence: medium.**
+- **What's wrong:** `form.name.value` only works because a control named "name" overrides the form's own `HTMLFormElement.name` property. The code reads as if it gets the form's name, and it breaks if the input is renamed or the form-property behaviour changes.
+- **How to show it:** Rename the input to `fullname`. Now `form.name` is the form's name attribute (the string `""`), `.value` is undefined, and every request is rejected with the name message. No error is shown.
+- **Suggestion:** Use `form.elements.namedItem("name")` or `querySelector('[name="name"]')`, or rename the field.
+
+**10. Area: maintainability. File: index.html lines 11 and 24 vs logic.js line 4. Severity: low. Confidence: high.**
+- **What's wrong:** "20 seats" and the initial `<strong id="left">20</strong>` are hard-coded and not taken from `CAPACITY`. The "1 to 4" text on lines 17–18 is likewise separate from `SEATS_MIN`/`SEATS_MAX`.
+- **How to show it:** Change `CAPACITY` to 30. The subtitle still says "20 seats". The counter only corrects itself once JS runs, and it stays at 20 if JS fails.
+
+**11. Area: maintainability. Files: logic.js lines 27–37 and ui.js lines 9–19. Severity: low. Confidence: high.**
+- **What's wrong:** The reason codes "duplicate", "full", "not-enough" and "ok" are bare strings duplicated across two files. The "full" and "Only N" messages live in ui.js, while the name and seats messages live in validate.js, so the contract messages are split across two places.
+- **Also:** validate.js lines 23–24 compute `String(rawSeats ?? "").trim()` twice.
+- **How to show it:** A typo such as `"not_enough"` in one file silently falls through to "Something went wrong".
+- **Suggestion:** Export a frozen object of reason codes and keep all the message templates together.
+
+**12. Area: failure handling. File: ui.js line 19. Severity: low. Confidence: high.**
+- **What's wrong:** An unknown reason produces a vague "Something went wrong" with nothing logged. Also, `handleRequest` (line 30) uses `result.status`, so an unexpected CONFIRMED result could be shown in green with that generic message.
+- **How to show it:** Rename one reason code as in finding 11. The user sees "Something went wrong" and nothing appears in the console.
+- **Suggestion:** Add `console.error` with the result, or throw in development.
+
+**13. Area: failure handling. File: ui.js lines 50–63. Severity: low. Confidence: high.**
+- **What's wrong:** `start` assumes `#form`, `#left`, `#message` and `#list` all exist. Importing ui.js also starts the app as a side effect whenever `document` exists.
+- **How to show it:** Rename `id="list"` in index.html. The first `render` throws "Cannot read properties of null", the submit listener is still attached, and every submit then throws after the reservation has already been made. State and page get out of step, with no message to the user.
+- **Suggestion:** Look up the elements once and fail loudly if any is missing. Keep the auto-start in a separate entry file.
+
+**14. Area: failure handling / security. File: index.html lines 13 and 29. Severity: low (README documents the file:// limit). Confidence: medium-high.**
+- **What's wrong:** The form has no `action`/`method` and has `novalidate`. If the module does not load (opened via file://, a JS error at import, or JS turned off), pressing Reserve does a normal GET submit. That reloads the page with `?name=...&seats=...` in the URL and browser history, and shows no error.
+- **How to show it:** Open index.html directly from disk in Chrome, type a name and press Reserve. The URL changes, nothing is reserved, and the counter stays at 20.
+- **Suggestion:** Set `method="post" action="javascript:void 0"` or disable the button until JS has started, and add a `<noscript>` message.
+
+**15. Area: security (scope note). Files: logic.js / ui.js. Severity: low (documented as out of scope). Confidence: high.**
+- **What's wrong:** All state is in memory on the client. Anyone can wipe or change it with a reload or DevTools, and reservations are not shared between users.
+- **What is fine:** Output goes through `textContent` (ui.js lines 37 and 44), so I found no XSS. A name like `<img src=x onerror=alert(1)>` is shown as plain text.
+- **How to show it:** Reload the page and all reservations are gone, as the README states.
+
+### Checked and found correct
+- The checks run in the contract order (name, then seats, then duplicate, then capacity) through `handleRequest`.
+- Rejected requests do not change anything.
+- Duplicate checks ignore case and surrounding spaces (T9).
+- All six message formats match the contract exactly.
+
+I did not find anything in memory that needs to be saved.
 ```
 
 ### 6.2 The findings, investigated
@@ -213,46 +367,125 @@ evidence names a file in `code/` or a test case (T1…).
 
 | # | Finding (short) | Area | What I opened or ran | Label | Evidence or why not |
 | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
-| 4 | | | | | |
-| 5 | | | | | |
+| 1 | seats accept `0x2`, `1e0`, `+3`, `2.0` | correctness | opened `code/validate.js:23`; ran the probe script and T15 | confirmed | `code/validate.js:23` used `Number()`+`Number.isInteger`; probe: `0x2`→CONFIRMED 2 seats, `1e0`→1, `+3`→3, `2.0`→2; T15 FAIL before fix 1 |
+| 2 | zero-width / look-alike letters bypass the duplicate rule and make invisible names | security | ran `handleRequest` with `Aigerim\u200b`, `Аigerim` (Cyrillic А), `\u200b\u200b` after Aigerim held 2 | confirmed | all three CONFIRMED (`code/validate.js:18`, `code/logic.js:16` only trim + lowercase); not fixed, see §9.1 |
+| 3 | name length counts UTF-16 units, not characters | correctness | ran names `😀` and 16× `😀` | confirmed | `😀` (1 visible char) CONFIRMED as 2 characters; 16 emoji REJECTED as "longer than 30" (`code/validate.js:19`) |
+| 4 | `reserve()` trusts its caller: −5 seats raises seats left, NaN breaks counts | failure handling | ran `reserve(ev,"x",-5)` and `reserve(ev,"x",NaN)` | confirmed | before fix 2: CONFIRMED, left 25; CONFIRMED, left NaN (`code/logic.js:23`) |
+| 5 | full check `left === 0` gives "Only -4 seat(s) left" when over capacity | correctness | ran an event with 24 seats taken, request 1 | confirmed | before fix 2: `Only -4 seat(s) left` (`code/logic.js:29`); after: `The event is full` |
+| 6 | the runner misses non-digit seats, whitespace names, 30-char boundary | testing | read `code/run-cases.mjs`, added T15 | confirmed | T15 (`0x2`) failed on the code before fix 1, so the gap hid finding 1 |
+| 7 | CONFIRMED cases do not check what was stored | testing | read `code/run-cases.mjs:41` | confirmed | `unchanged` is forced true for CONFIRMED; an untrimmed stored name would still pass T1 |
+| 8 | `form.name.value` depends on the input shadowing `HTMLFormElement.name` | maintainability | read `code/ui.js:55`; did not rename the input to try it | plausible | works today (screenshot `code-demo.png`); the break after a rename is unverified |
+| 9 | opened from `file://`, Reserve does a GET submit with the name in the URL and no error | failure handling | opened `code/index.html` via `file://` in Chromium and pressed Reserve | confirmed | URL became `index.html?name=Dana&seats=2`, counter 20, no message; console: CORS block of `ui.js` |
+| 10 | "no XSS: output via textContent" | security | DAST: names `<img src=x onerror=alert(1)>`, `<script>alert(1)</script>` | confirmed | shown as text, no dialog (`evidence/code-dast-xss.png`, `code/ui.js:37`) — a check, not a defect |
 
 ### 6.3 The first fix
 
-**Finding:** #?
+**Finding:** #1
 
-**What I changed, and why:**
+**What I changed, and why:** `validateRequest` now checks the trimmed seats text against `/^[0-9]+$/` before
+converting it, so only digits are accepted, as the contract says. `Number()` alone accepted hex, exponent, sign and
+`2.0` forms. Commit `2c206d1`.
 
 The diff (`git diff`), or `not feasible` and why:
 
 ```text
-(paste here)
+diff --git a/sis-06/code/validate.js b/sis-06/code/validate.js
+index afba47a..9594b80 100644
+--- a/sis-06/code/validate.js
++++ b/sis-06/code/validate.js
+@@ -20,8 +20,13 @@ export function validateRequest(rawName, rawSeats) {
+     return { ok: false, message: MSG_NAME };
+   }
+ 
+-  const seats = Number(String(rawSeats ?? "").trim());
+-  if (String(rawSeats ?? "").trim() === "" || !Number.isInteger(seats) || seats < SEATS_MIN || seats > SEATS_MAX) {
++  // Digits only: Number() alone would also accept "0x2", "1e0", "+3" and "2.0" (review finding 1).
++  const seatsText = String(rawSeats ?? "").trim();
++  if (!/^[0-9]+$/.test(seatsText)) {
++    return { ok: false, message: MSG_SEATS };
++  }
++  const seats = Number(seatsText);
++  if (seats < SEATS_MIN || seats > SEATS_MAX) {
+     return { ok: false, message: MSG_SEATS };
+   }
+ 
 ```
 
 The re-test (the real output, or the T-cases run again and their results):
 
 ```text
-(paste here)
+$ node run-cases.mjs
+T1 PASS  CONFIRMED · "Reserved 2 seat(s) for Aigerim. Seats left: 18" · 18 left
+T2 PASS  CONFIRMED · "Reserved 3 seat(s) for Dana. Seats left: 15" · 15 left
+T3 PASS  REJECTED · "Choose 1 to 4 seats" · 20 left
+T4 PASS  REJECTED · "Choose 1 to 4 seats" · 20 left
+T5 PASS  REJECTED · "Enter a name of 2 to 30 characters" · 20 left
+T6 PASS  REJECTED · "Choose 1 to 4 seats" · 20 left
+T7 PASS  REJECTED · "Choose 1 to 4 seats" · 20 left
+T8 PASS  REJECTED · "Aigerim already has a reservation" · 18 left
+T9 PASS  REJECTED · "AIGERIM already has a reservation" · 18 left
+T10 PASS  REJECTED · "Only 2 seat(s) left" · 2 left
+T11 PASS  REJECTED · "The event is full" · 0 left
+T12 PASS  REJECTED · "Enter a name of 2 to 30 characters" · 20 left
+T13 PASS  CONFIRMED · "Reserved 4 seat(s) for Bolat. Seats left: 0" · 0 left
+T14 PASS  CONFIRMED · "Reserved 1 seat(s) for Al. Seats left: 19" · 19 left
+T15 PASS  REJECTED · "Choose 1 to 4 seats" · 20 left
+15/15 passed
+
+$ node probe.mjs   (the finding-1 inputs)
+seats "0x2"                  REJECTED · "Choose 1 to 4 seats" · 20
+seats "1e0"                  REJECTED · "Choose 1 to 4 seats" · 20
+seats "+3"                   REJECTED · "Choose 1 to 4 seats" · 20
+seats "2.0"                  REJECTED · "Choose 1 to 4 seats" · 20
+seats " 3 "                  CONFIRMED · "Reserved 3 seat(s) for Dana. Seats left: 17" · 17
 ```
 
 ### 6.4 The second fix
 
-**Finding:** #?
+**Finding:** #4 (and #5 in the same function)
 
-**What I changed, and why:**
+**What I changed, and why:** `reserve()` is exported, so it now refuses a non-string or empty name and seats that are
+not a whole number 1–4 with a `TypeError`, instead of confirming −5 or NaN seats. The full check became `left <= 0`, so
+an over-full state says *The event is full*. Commit `fab8149`.
 
 The diff (`git diff`), or `not feasible` and why:
 
 ```text
-(paste here)
+diff --git a/sis-06/code/logic.js b/sis-06/code/logic.js
+index 6a8fbd5..4fc8d40 100644
+--- a/sis-06/code/logic.js
++++ b/sis-06/code/logic.js
+@@ -21,12 +21,17 @@ function sameName(a, b) {
+  * @returns {{status: "CONFIRMED"|"REJECTED", reason: string, name: string, seats: number, left: number}}
+  */
+ export function reserve(event, name, seats) {
++  // Defence in depth (review finding 4): reserve() is exported, so it must not trust its caller.
++  // Without this, reserve(ev, "x", -5) raised the seats left to 25 and NaN broke every count.
++  if (typeof name !== "string" || name.trim() === "" || !Number.isInteger(seats) || seats < 1 || seats > 4) {
++    throw new TypeError("reserve() needs a non-empty name and a whole number of seats from 1 to 4");
++  }
+   const left = seatsLeft(event);
+ 
+   if (event.reservations.some((r) => sameName(r.name, name))) {
+     return { status: "REJECTED", reason: "duplicate", name, seats, left };
+   }
+-  if (left === 0) {
++  if (left <= 0) {
+     return { status: "REJECTED", reason: "full", name, seats, left };
+   }
+   if (seats > left) {
 ```
 
 The re-test (the real output, or the T-cases run again and their results):
 
 ```text
-(paste here)
+$ node probe2.mjs   (the finding-4 and finding-5 inputs) ; node run-cases.mjs | tail -1
+reserve(ev, "x", -5) -> TypeError: reserve() needs a non-empty name and a whole number of seats from 1 to 4; left 20
+reserve(ev, "x", NaN) -> TypeError: reserve() needs a non-empty name and a whole number of seats from 1 to 4; left 20
+reserve(ev, 42, 1) -> TypeError: reserve() needs a non-empty name and a whole number of seats from 1 to 4; left 20
+reserve(ev, "x", 2.5) -> TypeError: reserve() needs a non-empty name and a whole number of seats from 1 to 4; left 20
+24 taken, Bolat 1 -> REJECTED "The event is full" -4
+15/15 passed
 ```
 
 ---
