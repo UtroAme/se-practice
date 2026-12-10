@@ -17,8 +17,8 @@ grader find your answers by them. You can add rows to any table, but never remov
 | Assistant (tool) | Bolt (the built-in agent of Bolt.new) |
 | Exact model (with its version, or `not displayed`) | not displayed (Bolt only shows the mode "Standard") |
 | Stack (HTML/CSS/JS, PHP, React…, and any CSS framework) | HTML5, CSS3 and vanilla JavaScript, no CSS framework, no build step |
-| Languages of the site (Kazakh, Russian, English; a mother tongue in place of one: say which) | Kazakh(mother tongue), Russian, English |
-| Hosting (InfinityFree, the subdomain) | InfinityFree, free subdomain https://utroame-portfolio.infinityfree.io/?i=1 |
+| Languages of the site (Kazakh, Russian, English; a mother tongue in place of one: say which) | Kazakh, Russian, English |
+| Hosting (InfinityFree, the subdomain) | InfinityFree, free subdomain SUBDOMAIN_TODO |
 
 ---
 
@@ -43,12 +43,12 @@ At least 8 functional requirements:
 | --- | --- |
 | FR-01 | The left profile panel shows a banner with my own emblem, my name, "3rd year, Information Systems, SITE, KBTU" |
 | FR-02 | The profile panel shows a short description of me with my age (19) |
-| FR-03 | The Skills tab shows my programming skills as percentage bars: Python 70 %, SQL 80 %, Java 70 %, Blender 80 %, C++ 30 % |
+| FR-03 | The Skills tab shows my programming skills as percentage bars: Python 70 %, SQL 80 %, Java 70 %, Blender 70 %, C++ 30 % |
 | FR-04 | The Skills tab shows the languages I speak with their level: Kazakh native, Russian conversational, English B1, Chinese A1 |
 | FR-05 | The Hobbies tab shows my interests: 3D modeling in Blender, books, analysing the lore of games (FNAF), learning Chinese |
-| FR-06 | The Games tab lists the games I play now (titles as text) and links to my Steam profile |
+| FR-06 | The Games tab lists the games I play now as text (The Outlast Trials, Tomb Raider, Roblox, Teamfight Tactics) and links to my Steam profile steamcommunity.com/id/UtroAme |
 | FR-07 | The Projects tab shows my data-mining project EdgeGuard IIoT IDS with a link to its GitHub repository, and my future plans (data analyst / data mining or game development) |
-| FR-08 | The contacts are in the left panel, in place of Discord's "integrations": Telegram @UtroAme, GitHub UtroAme, my KBTU e-mail and my personal e-mail |
+| FR-08 | The contacts are in the left panel, in place of Discord's "integrations": Telegram @UtroAme, GitHub UtroAme, my KBTU e-mail t_zhazykbayeva@kbtu.kz and my personal e-mail Xorosh4elovek@gmail.com |
 | FR-09 | A KK / RU / EN switch in the navigation bar changes every text of the site and keeps the visitor on the same tab |
 | FR-10 | A navigation bar on the right switches between the tabs Skills, Hobbies, Games, Projects |
 | FR-11 | The page shows a short privacy statement in the footer: what is published and what is not |
@@ -118,8 +118,8 @@ is optional: a question you asked me, and the answer, if any.
 
 | Checkpoint | Date | Commit | Questions asked | What changed |
 | --- | --- | --- | --- | --- |
-| CP1 Requirements | | | | |
-| CP2 Design | | | | |
+| CP1 Requirements | 2026-12-10 | e0c3949 | none | Baseline, 12 FR, 7 NFR covering the seven qualities, 7 user stories with Given / When / Then criteria, backlog in 2 iterations, content inventory, privacy decisions, five risks, contact method |
+| CP2 Design | 2026-12-10 | | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
 | CP3 Prototype | | | | |
 | CP4 Quality | | | | |
 | CP5 Launch | | | | |
@@ -191,29 +191,41 @@ them.
 ### 4.1 Sitemap and wireframes
 
 ```text
-(paste here)
+index.html  (one page, kk / ru / en)
+├── Left panel (always visible)
+│   ├── Banner + emblem
+│   ├── Name, badges (3rd year, IS), KBTU · SITE, age
+│   ├── About me
+│   └── Contacts: Telegram, GitHub, KBTU e-mail, personal e-mail, Steam
+├── Navigation bar: Skills | Hobbies | Games | Projects  +  KK | RU | EN
+├── Tabs (one visible at a time, address #skills, #hobbies, #games, #projects)
+│   ├── #skills    programming skills (bars) + languages (levels)
+│   ├── #hobbies   Blender, books, game lore (FNAF), Chinese, link to 3D models
+│   ├── #games     games I play now + Steam link
+│   └── #projects  EdgeGuard IIoT IDS (GitHub) + future plans
+└── Footer: privacy statement
 ```
 
 | Wireframe | File in `design/` |
 | --- | --- |
-| Desktop | |
-| Mobile | |
+| Desktop | design/wireframe-desktop.svg |
+| Mobile | design/wireframe-mobile.svg |
 
 ### 4.2 Diagrams
 
 | Diagram | Kind | File in `design/` |
 | --- | --- | --- |
-| Behaviour | use-case or sequence | |
-| Structure | component or class | |
+| Behaviour | use-case | design/use-case.puml |
+| Structure | component | design/component.puml |
 
 ### 4.3 Architecture
 
 | | |
 | --- | --- |
-| Page or component structure | |
-| Navigation | |
-| Language switching | |
-| Storage | |
+| Page or component structure | One static page `index.html` with a left profile panel and four tab sections; `css/style.css` for the layout and theme; `js/i18n.js` holds the texts of the three languages; `js/main.js` switches tabs and languages and assembles the e-mail links |
+| Navigation | A tab bar (Skills, Hobbies, Games, Projects); the active tab is kept in the URL hash (`#games`), so it can be linked and survives a reload; links to other sites open in a new tab |
+| Language switching | Every text element has a `data-i18n` key; clicking KK / RU / EN replaces the texts from `i18n.js`, sets `<html lang>` and the page `<title>` and `<meta name="description">`; the active tab is not touched, so the visitor stays where they were; the choice is saved in `localStorage` |
+| Storage | No server and no database: static files on InfinityFree; only the chosen language is stored in the visitor's own browser (`localStorage`) |
 
 ### 4.4 Design decisions
 
@@ -221,8 +233,9 @@ At least two.
 
 | # | Decision | Alternative considered | Trade-off |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
+| 1 | One page with tabs, like a Discord profile | A separate HTML page for every section | Switching is instant and the language switch keeps the tab easily, but one file grows and each section needs a hash in the URL to be linkable |
+| 2 | All texts of three languages in one file `js/i18n.js` | Three copies of the page (`index-kk.html`, `index-ru.html`, `index-en.html`) | A phrase is changed in one place and the structure is the same in every language, but the texts need JavaScript; without JavaScript the visitor sees only the default language written in the HTML |
+| 3 | E-mail addresses assembled by JavaScript instead of a captcha | A captcha, or plain `mailto:` links | No form needs protecting, so a captcha would add nothing; simple bots cannot read the addresses, but a bot that runs JavaScript still can, and visitors without JavaScript do not see the e-mails (Telegram and GitHub still work) |
 
 ### 4.5 Reused components
 
@@ -231,7 +244,7 @@ is none.
 
 | Component | Where it is used | Licence |
 | --- | --- | --- |
-| | | |
+| none | No template, CSS framework, icon library or web font is planned: system fonts, own CSS and inline SVG. Updated at CP3 if the generated code adds one | — |
 
 ---
 

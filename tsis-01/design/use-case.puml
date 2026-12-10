@@ -1,0 +1,36 @@
+@startuml use-case
+' Behaviour: use-case diagram of the personal website (TSIS-01)
+left to right direction
+actor "Visitor" as V
+actor "Foreign player" as FP
+actor "Groupmate" as GM
+actor "Friend" as FR
+FP --|> V
+GM --|> V
+FR --|> V
+
+rectangle "Personal website (one page)" {
+  usecase "Read profile and description\n(FR-01, FR-02)" as UC1
+  usecase "Switch language KK / RU / EN\nand stay on the same tab\n(FR-09, US-01, US-04)" as UC2
+  usecase "Open a tab: Skills, Hobbies,\nGames, Projects (FR-10)" as UC3
+  usecase "View skills and languages\n(FR-03, FR-04)" as UC4
+  usecase "View games and open Steam\n(FR-06, US-06)" as UC5
+  usecase "Open project on GitHub\n(FR-07, US-07)" as UC6
+  usecase "Contact Tomiris: Telegram,\nGitHub, e-mail (FR-08, US-03)" as UC7
+  usecase "Open 3D models link\n(FR-12, US-02)" as UC8
+  usecase "Read privacy statement\n(FR-11)" as UC9
+}
+
+V --> UC1
+V --> UC2
+V --> UC3
+V --> UC7
+V --> UC9
+UC4 .> UC3 : <<extend>>
+UC5 .> UC3 : <<extend>>
+UC6 .> UC3 : <<extend>>
+UC8 .> UC3 : <<extend>>
+FP --> UC2
+GM --> UC7
+FR --> UC8
+@enduml
