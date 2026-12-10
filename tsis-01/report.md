@@ -120,7 +120,7 @@ is optional: a question you asked me, and the answer, if any.
 | --- | --- | --- | --- | --- |
 | CP1 Requirements | 2026-12-10 | e0c3949 | none | Baseline, 12 FR, 7 NFR covering the seven qualities, 7 user stories with Given / When / Then criteria, backlog in 2 iterations, content inventory, privacy decisions, five risks, contact method |
 | CP2 Design | 2026-12-10 | 3cea725 | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
-| CP3 Prototype | 2026-12-10 | | none | First AI output from Bolt committed unchanged (e81595f); clean-up of Vite leftovers and Bolt meta tags; §4.5 and §5 filled; the site uploaded to InfinityFree htdocs and opened over HTTPS at https://utroame-portfolio.infinityfree.io (first load in my Chrome showed a cached 403 from before the upload; it worked after the upload) |
+| CP3 Prototype | 2026-12-10 | adfd7a0 | none | First AI output from Bolt committed unchanged (e81595f); clean-up of Vite leftovers and Bolt meta tags; §4.5 and §5 filled; the site uploaded to InfinityFree htdocs and opened over HTTPS at https://utroame-portfolio.infinityfree.io (first load in my Chrome showed a cached 403 from before the upload; it worked after the upload) |
 | CP4 Quality | | | | |
 | CP5 Launch | | | | |
 
@@ -414,10 +414,10 @@ What the assistant received, instead of a vague prompt.
 
 | Context | How I gave it |
 | --- | --- |
-| Requirements | |
-| Repository map | |
-| Constraints | |
-| Relevant files | |
+| Requirements | The Bolt prompt (§5.1) carried every fact of FR-01…FR-12 and the NFR targets (360 px, contrast, keyboard tabs, e-mails not in the HTML); the review prompt (§8.2) pointed to report.md §2 by IDs FR, NFR and AC |
+| Repository map | The Bolt prompt named the four files and what each holds (index.html, css/style.css, js/i18n.js, js/main.js); the review prompt named the same four files in tsis-01/site |
+| Constraints | Plain HTML/CSS/JS, no framework, no npm, no build step, no web fonts or CDNs, InfinityFree static hosting, no forms, no login, no tracking, no invented facts, no existing characters |
+| Relevant files | For the review: the four site files and tsis-01/report.md (the requirements); for planning: tsis-01/README.md, the report template and tests/check_tsis.py |
 
 ### 8.2 The agentic review
 
@@ -425,7 +425,9 @@ The prompt you sent the reviewing agent, exactly. It reviews the code against yo
 security, accessibility and maintainability.
 
 ```text
-(paste here)
+Tool: Claude (claude.ai), model Claude Opus 5.5. Sent on 2026-12-10 after the clean-up commit fd470d9:
+
+Review the code in tsis-01/site (index.html, css/style.css, js/i18n.js, js/main.js) against my requirements in tsis-01/report.md §2 (FR-01–FR-12, NFR-01–NFR-07, AC-01–AC-07), and for security, accessibility (WCAG 2.1 AA) and maintainability. For each finding give the file and line, the requirement it breaks, its severity, and a concrete fix. Do not change the files yet.
 ```
 
 ### 8.3 Suggestions and decisions
@@ -434,6 +436,20 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 
 | # | Suggestion | Decision | Reason | Evidence |
 | --- | --- | --- | --- | --- |
+| 1 | R1 (High, FR-09, AC-01): the name, the badges "3 курс" / "ИС" and the line "КБТУ · SITE · 19 лет" had no `data-i18n` and stayed Russian in EN and KK | accepted | It broke my own AC-01: after EN the profile still had Russian text | Keys `name`, `badge_year`, `badge_major`, `meta_line` added to kk / ru / en in site/js/i18n.js; after EN the panel shows "Tomiris Zhazykbayeva, 3rd year, IS, KBTU · SITE · 19 years old" (T-03) |
+| 2 | R2 (Medium, FR-09): Kazakh typo «дерлерді» instead of «деректерді» in `about` and `plans_text` | accepted | Kazakh is my native language: it is a real mistake | Both strings fixed in site/js/i18n.js; I reread the whole `kk` object (§6.2) |
+| 3 | R3 (Medium, NFR-03, NFR-07): `<main>` inside `<header class="profile-card">`, invalid HTML | accepted | The W3C validator rejects it and screen readers get wrong landmarks | site/index.html: the wrapper is now `<div class="profile-card">`; W3C result in §7.3 |
+| 4 | R6 (Medium, graceful failure): if i18n.js fails, `applyLang` throws and the hash listener is never attached | accepted | A missing file must not break the tabs | site/js/main.js: `if (typeof I18N === "undefined") return;` in `applyLang`; tested by blocking i18n.js (T-11) |
+| 5 | R7 (Low, NFR-03): the same label on `nav` and `tablist`, and only one translated | accepted | The label was read twice and stayed Russian | `aria-label` removed from the tablist; `applyLang` now translates the `nav` label |
+| 6 | R8 (Low, NFR-05): add a Content-Security-Policy and remove the inline `style="width:0%"` on the bars | accepted | The site loads nothing external, so a strict policy costs nothing | `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">`; 5 inline styles removed; no CSP error in the console (T-12) |
+| 7 | R9 (Low, error handling): favicon.ico 404 — add an SVG favicon of the emblem | corrected | I do not want an extra icon file; I only want the 404 gone | `<link rel="icon" href="data:,">`: the browser no longer requests /favicon.ico, no 404 in the console |
+| 8 | R11 (Low, FR-08): the Telegram link did not show the username | corrected | The same was true of GitHub, so I show the username on both, not only on Telegram | Link texts "Telegram @UtroAme" and "GitHub UtroAme" in site/index.html |
+| 9 | R12 (Info, FR-12, AC-02): no link to my 3D models | accepted | Correct, but the models are not uploaded yet | Kept as a known FAIL: AC-02 and T-07 FAIL, explained in §9.3; the link is added when the models are online |
+| 10 | R4 (Medium, NFR-03): the active language button has white on #8a6bc9, contrast 4.18:1 | rejected | It is close to 4.5:1, the text is short and bold (KK / RU / EN) and I had no problem reading it; I re-check it with Lighthouse in §7.3 | The ratio 4.18:1 computed in the review; Lighthouse result in §7.3 |
+| 11 | R5 (Medium, false claims): call EdgeGuard a team project | rejected | In the end I did the EdgeGuard project alone, and the text on the site only says "a data-mining project", it claims nothing more | site/js/i18n.js `project_desc` unchanged |
+| 12 | R10 (Low): with JavaScript off the two e-mail rows are empty; show them in `<noscript>` | rejected | Very few visitors turn JavaScript off; Telegram and GitHub still work without it; writing the e-mails in `<noscript>` would put them back into the HTML for bots (NFR-05) | site/index.html unchanged |
+
+--- | --- | --- | --- | --- |
 | 1 | | | | |
 | 2 | | | | |
 | 3 | | | | |

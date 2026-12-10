@@ -78,6 +78,7 @@
   }
 
   function applyLang(lang) {
+    if (typeof I18N === "undefined") return; /* i18n.js failed to load: keep the Russian text from the HTML */
     var dict = I18N[lang];
     if (!dict) return;
 
@@ -95,8 +96,8 @@
     var emblem = document.querySelector(".emblem");
     if (emblem && t(dict, "emblem_alt")) emblem.setAttribute("aria-label", dict.emblem_alt);
 
-    var tablist = document.querySelector(".tabs");
-    if (tablist) tablist.setAttribute("aria-label", dict.nav_label || "");
+    var nav = document.querySelector(".tabs-bar");
+    if (nav) nav.setAttribute("aria-label", dict.nav_label || "");
 
     var langGroup = document.querySelector(".lang-switch");
     if (langGroup) langGroup.setAttribute("aria-label", dict.lang_label || "");

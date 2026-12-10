@@ -2,10 +2,14 @@
 
 const I18N = {
   kk: {
-    doc_title: "Томирис Жазықбаева — KBTU SITE студенті",
-    doc_description: "Томирис Жазықбаеваның жеке сайты: ақпараттық жүйелер мамандығының 3 курс студенті (KBTU, SITE). Дағдылар, хобби, ойындар, жобалар және байланыстар.",
+    name: "Томирис Жазыкбаева",
+    badge_year: "3 курс",
+    badge_major: "АЖ",
+    meta_line: "ҚБТУ · SITE · 19 жас",
+    doc_title: "Томирис Жазыкбаева — KBTU SITE студенті",
+    doc_description: "Томирис Жазыкбаеваның жеке сайты: ақпараттық жүйелер мамандығының 3 курс студенті (KBTU, SITE). Дағдылар, хобби, ойындар, жобалар және байланыстар.",
     emblem_alt: "Эмблема: ортасында кубы бар дөңгелектегі алты бұрышты жұлдыз",
-    about: "Мен ақпараттық жүйелерді оқимын және дерлерді талдау (дата-майнинг) мен ойын жасаудың арасында таңдаудамын.",
+    about: "Мен ақпараттық жүйелерді оқимын және деректерді талдау (дата-майнинг) мен ойын жасаудың арасында таңдаудамын.",
     contacts: "Байланыстар",
     tab_skills: "Дағдылар",
     tab_hobbies: "Хобби",
@@ -16,7 +20,7 @@ const I18N = {
     skills_title: "Дағдылар",
     langs_title: "Тілдер",
     plans_title: "Болашақ жоспарлар",
-    plans_text: "Дерлерді талдаушы (дата-майнинг) немесе ойын жасау: Blender-де 3D-моделдеу, қытай тілі.",
+    plans_text: "Деректерді талдаушы (дата-майнинг) немесе ойын жасау: Blender-де 3D-моделдеу, қытай тілі.",
     lang_kazakh: "Қазақша",
     lang_native: "ана тілі",
     lang_russian: "Орысша",
@@ -37,6 +41,10 @@ const I18N = {
   },
 
   ru: {
+    name: "Томирис Жазыкбаева",
+    badge_year: "3 курс",
+    badge_major: "ИС",
+    meta_line: "КБТУ · SITE · 19 лет",
     doc_title: "Томирис Жазыкбаева — студентка KBTU SITE",
     doc_description: "Личный сайт Томирис Жазыкбаевой: студентка 3 курса информационных систем (KBTU, SITE). Навыки, хобби, игры, проекты и контакты.",
     emblem_alt: "Эмблема: шестиконечная звезда в круге с кубом в центре",
@@ -72,6 +80,10 @@ const I18N = {
   },
 
   en: {
+    name: "Tomiris Zhazykbayeva",
+    badge_year: "3rd year",
+    badge_major: "IS",
+    meta_line: "KBTU · SITE · 19 years old",
     doc_title: "Tomiris Zhazykbayeva — KBTU SITE student",
     doc_description: "Personal website of Tomiris Zhazykbayeva: 3rd-year Information Systems student (KBTU, SITE). Skills, hobbies, games, projects and contacts.",
     emblem_alt: "Emblem: six-pointed star in a circle with a cube in the centre",

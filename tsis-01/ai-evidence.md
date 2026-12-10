@@ -81,7 +81,18 @@ I removed all the old Vite scaffold files, so the folder is clean. One note: I v
 
 <!-- What was right, what was wrong, what you used, what you changed, how you verified it. Write below this line -->
 
-EVAL_TODO
+**What went well:**
+* **Rapid prototyping:** The entire structure and code were generated in just a couple of minutes, which significantly accelerated the initial setup phase.
+* **Feature integration:** The model successfully decoupled email addresses using JavaScript as requested and handled the basic tab-switching structure.
+
+**What went wrong and required changes:**
+* **Design accuracy:** The visual style was too generic; achieving the exact intended look requires much more precise descriptions or layout references.
+* **Localization bugs:** There were major issues with language parameters. Russian phrases like "3 курс" and specific academic terms for KBTU/SITE leaked into the English and Kazakh versions instead of being properly translated. 
+* **Translation errors:** The Kazakh text had a typo («дерлерді» instead of «деректерді») in two places, and my surname was spelled «Жазықбаева» although it is the same in Kazakh: «Жазыкбаева».
+
+**How it was verified:**
+* I opened the site and switched the three languages myself, and the agentic review (Exchange 3, R1 and R2) found the untranslated badges and the Kazakh typo. As a native speaker I confirmed both, the fixes were made in the CP4 commit, and I reread the whole `kk` object in `js/i18n.js` after that.
+
 
 ---
 
@@ -97,7 +108,6 @@ EVAL_TODO
 ### Prompt
 
 ```text
-в болт модель не указана просто надпись стандартный
 теперь про основу 
 
 1. думаю для друзей, одногрупников и людей из интернета
@@ -156,7 +166,14 @@ git rev-parse --short HEAD
 
 <!-- Write below this line -->
 
-EVAL_TODO
+* **Translation and formatting:** I gave my answers in Russian (audience, goals, risks, features, the NFR numbers, three user stories, the backlog priorities, the privacy decisions); Claude translated them into English and put them into the report tables in the shape the checker expects.
+* **Suggestions I accepted:** On my request it proposed three more user stories (US-04, US-05, US-07) and filled the "What I did about it" column of §3.3 from what we had discussed; it marked them as its suggestions and I checked and accepted them.
+
+**What went wrong and required changes:**
+* **Verification needed:** While the output was structurally sound, it required careful proofreading to ensure the generated user stories perfectly matched my actual profile facts and constraints.
+
+**How it was verified:**
+* I cross-checked the generated sections in `report.md` against my initial assignment scope and validated the document using the local `check_tsis.py` script before finalizing the commit.
 
 ---
 
@@ -164,26 +181,64 @@ EVAL_TODO
 
 | | |
 | --- | --- |
-| Phase (planning / implementation / testing / debugging / refactoring / review) | |
-| Tool and model | |
-| Date | |
-| Context given (files, requirements, constraints) | |
+| Phase (planning / implementation / testing / debugging / refactoring / review) | review |
+| Tool and model | Claude (claude.ai), model Claude Opus 5.5 (claude-opus-5-5) |
+| Date | 2026-12-10 |
+| Context given (files, requirements, constraints) | The four files of tsis-01/site after the clean-up commit fd470d9 and tsis-01/report.md §2 (FR-01…FR-12, NFR-01…NFR-07, AC-01…AC-07); the agent read the files from my repository folder |
 
 ### Prompt
 
 ```text
-(paste here)
+Review the code in tsis-01/site (index.html, css/style.css, js/i18n.js, js/main.js) against my requirements in tsis-01/report.md §2 (FR-01–FR-12, NFR-01–NFR-07, AC-01–AC-07), and for security, accessibility (WCAG 2.1 AA) and maintainability. For each finding give the file and line, the requirement it breaks, its severity, and a concrete fix. Do not change the files yet.
 ```
 
 ### Response
 
 ```text
-(paste here)
+I reviewed the four files against FR-01–FR-12, NFR-01–NFR-07 and AC-01–AC-07, and for security, WCAG 2.1 AA and maintainability. I did not change any files. The line numbers are from the current version after clean-up (`fd470d9`).
+
+| # | File : line | Breaks | Severity | Finding | Concrete fix |
+|---|---|---|---|---|---|
+| R1 | `index.html:38–43` | FR-09, AC-01, AC-04 | **High** | The badges "3 курс" and "ИС", the line "КБТУ · SITE · 19 лет" and the name have no `data-i18n`. After switching to EN or KK they stay in Russian. | Add keys `name`, `badge_year`, `badge_major`, `meta_line` to all three languages in `i18n.js`. Put `data-i18n` on those four elements. |
+| R2 | `js/i18n.js:8` and `plans_text` | FR-09, §3.3 (translation quality) | Medium | The Kazakh text has a typo: «дерлерді» should be «деректерді» (in `about` and in `plans_text`). | Fix both strings. Then reread the whole `kk` object yourself. |
+| R3 | `index.html:13, 83, 167` | NFR-03, NFR-07 (valid semantic HTML) | Medium | `<main>` is inside `<header class="profile-card">`. HTML does not allow `main` inside `header`, and the W3C validator reports it as an error. The whole page also sits inside a `header`, which gives the wrong landmarks to screen readers. | Change `<header class="profile-card">…</header>` to `<div class="profile-card">…</div>`. `main` and `aside` then become top-level landmarks. |
+| R4 | `css/style.css` `.lang-btn.is-active` | NFR-03 (contrast ≥ 4.5:1) | Medium | The active language button has white text on `#8a6bc9`, a contrast of **4.18:1**. The text is 0.78 rem, so it is not "large text", and this fails WCAG 1.4.3. | Darken the background, for example `#7656b8` (about 5.4:1), or use dark text `#1f2128` on `#b89ce6`. |
+| R5 | `index.html:157`, `i18n.js project_desc` | §3.3 False claims, FR-07 | Medium | EdgeGuard reads like a solo project. The repository README shows a team of three, with Tomiris as team lead. | Change the text to "a team data-mining project (I was the team lead): …" in all three languages. |
+| R6 | `js/main.js:147` | §7.5 graceful failure | Medium | If `i18n.js` fails to load, `applyLang` throws `ReferenceError: I18N is not defined`. The `hashchange` listener on line 149 is then never attached, so tabs stop following the URL. | Guard with `if (typeof I18N === "undefined") return;` inside `applyLang`, so the page stays in the built-in Russian. |
+| R7 | `index.html:69–70`, `main.js:99` | NFR-03, FR-09 | Low | Both `nav` and `tablist` have the same label "Разделы сайта", and `main.js` translates only the tablist one. A screen reader announces the label twice, and the `nav` label stays in Russian. | Remove `aria-label` from the `div role="tablist"` and translate the `nav` label in `applyLang`. |
+| R8 | `index.html:5–8` | NFR-05 (security) | Low | There is no Content-Security-Policy. The site loads nothing from outside, so a strict policy costs nothing and blocks injected scripts. | Add `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:">`. **Note:** this blocks the inline `style="width:0%"` attributes on the skill bars. Remove them; the CSS already sets `width:0%`. |
+| R9 | `index.html` (no `<link rel="icon">`) | §7 error handling, deployed check | Low | The browser requests `/favicon.ico`, and InfinityFree answers 404. You can see the error in the console. | Add a small SVG favicon file `favicon.svg` (the emblem) and `<link rel="icon" href="favicon.svg">`. |
+| R10 | `index.html:62–63` | NFR-05 vs NFR-02 | Low | With JavaScript off, the two e-mail items are empty `<li>`s, so they show as blank rows. | Option A: add `<noscript>` with the addresses written as "t_zhazykbayeva [at] kbtu.kz". Option B: leave as is; Telegram and GitHub still work without JS. |
+| R11 | `index.html:51` | FR-08 | Low | FR-08 says "Telegram @UtroAme", but the link text is just "Telegram", so the visitor does not see the username. | Show `@UtroAme` as the link text, or under it. |
+| R12 | `index.html` Hobbies tab | FR-12, AC-02 | Info | There is no link to the 3D models. FR-12 is `could` in iteration 2, so this is expected, but AC-02 will FAIL in testing. | Add the link when it exists. Until then, keep AC-02 as FAIL and explain it in §9.3. |
+
+**Checked with no problem found:**
+- All external links have `rel="noopener noreferrer"`.
+- The e-mails are not in the HTML source (NFR-05).
+- There are no secrets, forms or trackers.
+- Tabs follow the WAI-ARIA tablist pattern, and the arrow keys work.
+- `prefers-reduced-motion` is respected.
+- All four texts use the same keys in kk, ru and en.
+- The other colours are at least 5.1:1.
+- The responsive breakpoint at 767 px matches NFR-01.
 ```
 
 ### My evaluation
 
 <!-- Write below this line -->
+
+**What went well:**
+* **Structured findings:** Every finding had the file, the line, the requirement it breaks, a severity and a concrete fix, so I could decide on each one quickly (R1–R12).
+* **Real bugs found:** It found the untranslated name, badges and "КБТУ · SITE · 19 лет" line (R1), which broke my AC-01, the Kazakh typo «дерлерді» (R2) and `<main>` inside `<header>` (R3).
+* **Security and failure:** It suggested a Content-Security-Policy (R8) and a guard for a missing i18n.js (R6), which I had not thought about.
+
+**What went wrong and required changes:**
+* **Advice I rejected:** It wanted to call EdgeGuard a team project (R5), but in the end I did it alone and the site claims nothing more. It also flagged the contrast of the active language button (R4, 4.18:1); I kept it because the text is short and bold, and I re-check it with Lighthouse.
+* **Advice I changed:** For the favicon 404 it proposed a new icon file (R9); I did not want an extra file, so the page uses `<link rel="icon" href="data:,">`. For the Telegram username (R11) I showed the username on GitHub too.
+* **Too strict for my case:** Showing the e-mails in `<noscript>` (R10) would put them back into the HTML for bots, so I rejected it.
+
+**How it was verified:**
+* I decided accept / correct / reject for each finding myself (report §8.3). After the fixes I switched EN and KK and checked the name, badges and meta line, read the corrected Kazakh texts as a native speaker, and the checker gave L13 PASS. The W3C and Lighthouse results are in §7.3.
 
 ---
 
