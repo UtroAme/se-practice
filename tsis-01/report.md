@@ -18,7 +18,7 @@ grader find your answers by them. You can add rows to any table, but never remov
 | Exact model (with its version, or `not displayed`) | not displayed (Bolt only shows the mode "Standard") |
 | Stack (HTML/CSS/JS, PHP, React…, and any CSS framework) | HTML5, CSS3 and vanilla JavaScript, no CSS framework, no build step |
 | Languages of the site (Kazakh, Russian, English; a mother tongue in place of one: say which) | Kazakh, Russian, English |
-| Hosting (InfinityFree, the subdomain) | InfinityFree, free subdomain SUBDOMAIN_TODO |
+| Hosting (InfinityFree, the subdomain) | InfinityFree, free subdomain utroame-portfolio.infinityfree.io |
 
 ---
 
@@ -119,7 +119,7 @@ is optional: a question you asked me, and the answer, if any.
 | Checkpoint | Date | Commit | Questions asked | What changed |
 | --- | --- | --- | --- | --- |
 | CP1 Requirements | 2026-12-10 | e0c3949 | none | Baseline, 12 FR, 7 NFR covering the seven qualities, 7 user stories with Given / When / Then criteria, backlog in 2 iterations, content inventory, privacy decisions, five risks, contact method |
-| CP2 Design | 2026-12-10 | | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
+| CP2 Design | 2026-12-10 | 3cea725 | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
 | CP3 Prototype | | | | |
 | CP4 Quality | | | | |
 | CP5 Launch | | | | |
@@ -244,7 +244,7 @@ is none.
 
 | Component | Where it is used | Licence |
 | --- | --- | --- |
-| none | No template, CSS framework, icon library or web font is planned: system fonts, own CSS and inline SVG. Updated at CP3 if the generated code adds one | — |
+| Telegram and GitHub logo glyphs (inline SVG paths written by Bolt) | Contact links in the left panel, the GitHub link in the Projects tab | Trademarks of Telegram and GitHub, used only to label links to my own profiles; no other template, CSS framework, icon library, web font or JavaScript library: system fonts and own CSS |
 
 ---
 
@@ -252,12 +252,45 @@ is none.
 
 ### 5.1 The first version
 
-**First usable output, committed unchanged:** (the commit hash)
+**First usable output, committed unchanged:** e81595f
 
-The exact initial prompt:
+The exact initial prompt (Bolt.new, 2026-12-10; written from §2 and §4 with the help of Claude, see `ai-evidence.md`):
 
 ```text
-(paste here)
+Build my personal website as plain static files: index.html, css/style.css, js/i18n.js, js/main.js. Use only HTML5, CSS3 and vanilla JavaScript. No React, no Vite, no npm, no package.json, no build step, no CSS framework, no web fonts, no external libraries: it is uploaded as-is to InfinityFree free hosting.
+
+ABOUT ME (use only these facts, invent nothing):
+- Name: Tomiris Zhazykbayeva, 19 years old
+- 3rd-year student, Information Systems (IS), School of Information Technology and Engineering (SITE), KBTU
+- Short description: I study Information Systems and I am choosing between data analysis (data mining) and game development.
+- Skills (bars with percent): Python 70, SQL 80, Java 70, Blender 70, C++ 30
+- Languages (show the level, no percent): Kazakh - native, Russian - conversational, English - B1, Chinese - A1
+- Hobbies: 3D modeling in Blender; books; analysing the lore of games (FNAF); learning Chinese
+- Games I play now (text only, no images or logos): The Outlast Trials, Tomb Raider, Roblox, Teamfight Tactics. Steam: https://steamcommunity.com/id/UtroAme/
+- Project: EdgeGuard IIoT IDS, a data-mining project, https://github.com/UtroAme/edgeguard-iiot-ids
+- Future plans: data analyst (data mining) or game development (3D modeling in Blender, Chinese)
+- Contacts: Telegram https://t.me/UtroAme, GitHub https://github.com/UtroAme, e-mail t_zhazykbayeva@kbtu.kz, e-mail Xorosh4elovek@gmail.com
+- Privacy statement in the footer: the site shows only what I chose to publish; no address, phone number, photo, student ID or grades; the site collects no data, only the chosen language is saved in the browser.
+
+LAYOUT (like a profile card in a chat app):
+- Desktop: two columns. LEFT panel: a banner with a soft purple gradient and large faint circles, a round emblem overlapping the banner's bottom edge, my name, pill badges "3rd year" and "IS", the line "KBTU · SITE · 19", the short description, then "Contacts" with an icon and a link for each contact. RIGHT side: a navigation bar with tabs Skills | Hobbies | Games | Projects and a KK | RU | EN switch, and under it the content of the active tab. Footer with the privacy statement.
+- Below 768 px: one column (left panel first, then tabs). Must work at 360 px with no horizontal scroll.
+- Tabs: only one tab visible at a time; the active tab is stored in the URL hash (#skills, #hobbies, #games, #projects) and restored on load.
+
+STYLE: dark theme (background about #1f2128, cards #2b2d35), lilac and purple accents (#b89ce6, #8a6bc9), light-blue progress bars (#a9d4f5), rounded corners, small soft animations (bars filling in, tabs fading). The emblem is an ORIGINAL inline SVG: a six-pointed star inside a circle with a small 3D cube in its centre (for Blender). Do not draw or reference any existing cartoon, anime or game character.
+
+THREE LANGUAGES (kk, ru, en):
+- Every visible text, the tab names, the buttons, aria-labels, the <title> and <meta name="description"> are in js/i18n.js as one object { kk: {...}, ru: {...}, en: {...} } with the same keys. Elements have data-i18n="key".
+- Clicking KK / RU / EN replaces the texts, sets <html lang> to kk, ru or en, keeps the current tab open, and saves the choice in localStorage. Default language: Russian. The HTML itself contains the Russian text so the page is readable without JavaScript.
+- Use correct Kazakh letters (ә, ғ, қ, ң, ө, ұ, ү, һ, і). Add <meta charset="UTF-8">.
+
+ACCESSIBILITY AND SECURITY:
+- Semantic HTML: header, nav, main, section, footer; tabs with role="tablist", role="tab", aria-selected, keyboard arrows work; visible focus; contrast at least 4.5:1; every image or SVG has alt text or aria-label.
+- External links: target="_blank" rel="noopener noreferrer".
+- The two e-mail addresses must NOT appear as plain text in index.html: main.js assembles them from parts and creates the mailto links.
+- No forms, no login, no tracking, no analytics.
+
+Also create README.md (what it is, how to open it locally, how to upload to InfinityFree htdocs) and AGENTS.md (scope, commands, conventions, acceptance criteria).
 ```
 
 ### 5.2 Clean-up of the generated code
@@ -267,11 +300,11 @@ looked.
 
 | Looked for | What I found and removed |
 | --- | --- |
-| Unused code | |
-| Placeholder text | |
-| Fabricated claims | |
-| Exposed secrets | |
-| Unnecessary packages | |
+| Unused code | I listed every file Bolt produced and compared it with the four files of the design (§4.3). Removed the leftovers of Bolt's Vite starter: `package-lock.json` (project "vite-starter"), the Vite `.gitignore`, the empty `public/` folder and the template's `.gitkeep` |
+| Placeholder text | Searched all files for lorem, John, Doe, TODO, example, bolt, placeholder. Found two meta tags `og:image` / `twitter:image` pointing to Bolt's default picture `bolt.new/static/og_default.png` (and the `twitter:card` tag with them): removed |
+| Fabricated claims | Read every sentence in the three languages against my facts in the prompt: no award, project or skill was added; the skill percentages and language levels are mine; the one sentence Bolt added, the description of EdgeGuard (an intrusion detection system for the Industrial Internet of Things), matches the repository's README |
+| Exposed secrets | Searched for keys, tokens and passwords and ran the checker (W2): none found; the site has no API, no form and no account |
+| Unnecessary packages | `package-lock.json` declared `vite` as a dependency although the site has no build step: removed; the site loads nothing from a CDN or another server |
 
 ---
 
