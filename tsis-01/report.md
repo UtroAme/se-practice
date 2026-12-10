@@ -1,8 +1,8 @@
 # TSIS #01 — Report: Vibe-Coded Personal Website
 
-**Name:**
-**Group:**
-**Date:**
+**Name:** Tomiris Zhazykbayeva
+**Group:** CSCI-2208
+**Date:** 2026-12-10
 
 Fill in every section. **Do not delete, rename or renumber the headings.** The checker and the
 grader find your answers by them. You can add rows to any table, but never remove its header.
@@ -13,12 +13,12 @@ grader find your answers by them. You can add rows to any table, but never remov
 
 | | |
 | --- | --- |
-| Vibe-coding platform and plan (`free` and its name) | |
-| Assistant (tool) | |
-| Exact model (with its version, or `not displayed`) | |
-| Stack (HTML/CSS/JS, PHP, React…, and any CSS framework) | |
-| Languages of the site (Kazakh, Russian, English; a mother tongue in place of one: say which) | |
-| Hosting (InfinityFree, the subdomain) | |
+| Vibe-coding platform and plan (`free` and its name) | Bolt.new, free plan (free tokens only) |
+| Assistant (tool) | Bolt (the built-in agent of Bolt.new) |
+| Exact model (with its version, or `not displayed`) | not displayed (Bolt only shows the mode "Standard") |
+| Stack (HTML/CSS/JS, PHP, React…, and any CSS framework) | HTML5, CSS3 and vanilla JavaScript, no CSS framework, no build step |
+| Languages of the site (Kazakh, Russian, English; a mother tongue in place of one: say which) | Kazakh(mother tongue), Russian, English |
+| Hosting (InfinityFree, the subdomain) | InfinityFree, free subdomain https://utroame-portfolio.infinityfree.io/?i=1 |
 
 ---
 
@@ -28,12 +28,12 @@ grader find your answers by them. You can add rows to any table, but never remov
 
 | | |
 | --- | --- |
-| Target audience | |
-| User goals | |
-| Scope | |
-| Constraints | |
-| Risks | |
-| Exclusions | |
+| Target audience | Friends, groupmates and people from the internet (for example players I meet in online games) |
+| User goals | Learn about my interests and skills; find how to contact me to work together (help with 3D modeling, ideas for a game) or simply to play games together |
+| Scope | A one-page personal profile site in Kazakh, Russian and English: a profile panel on the left (banner, emblem, name, age, KBTU, school, major, course, short description, contacts) and tabs on the right (skills, languages, hobbies, games I play now, project and plans), plus a privacy statement |
+| Constraints | Free InfinityFree hosting (static files only); free Bolt.new tokens only, nothing bought; plain HTML/CSS/JS; three languages; deadline 11 December 2026, 23:59 |
+| Risks | Not finishing on time; mistakes in the translations; if something breaks, fixing it takes extra time I do not have |
+| Exclusions | My home address, my phone number, my photo, my student ID and my grades; no login and no user accounts |
 
 ### 2.2 Requirements
 
@@ -41,26 +41,31 @@ At least 8 functional requirements:
 
 | ID | Functional requirement |
 | --- | --- |
-| FR-01 | |
-| FR-02 | |
-| FR-03 | |
-| FR-04 | |
-| FR-05 | |
-| FR-06 | |
-| FR-07 | |
-| FR-08 | |
+| FR-01 | The left profile panel shows a banner with my own emblem, my name, "3rd year, Information Systems, SITE, KBTU" |
+| FR-02 | The profile panel shows a short description of me with my age (19) |
+| FR-03 | The Skills tab shows my programming skills as percentage bars: Python 70 %, SQL 80 %, Java 70 %, Blender 80 %, C++ 30 % |
+| FR-04 | The Skills tab shows the languages I speak with their level: Kazakh native, Russian conversational, English B1, Chinese A1 |
+| FR-05 | The Hobbies tab shows my interests: 3D modeling in Blender, books, analysing the lore of games (FNAF), learning Chinese |
+| FR-06 | The Games tab lists the games I play now (titles as text) and links to my Steam profile |
+| FR-07 | The Projects tab shows my data-mining project EdgeGuard IIoT IDS with a link to its GitHub repository, and my future plans (data analyst / data mining or game development) |
+| FR-08 | The contacts are in the left panel, in place of Discord's "integrations": Telegram @UtroAme, GitHub UtroAme, my KBTU e-mail and my personal e-mail |
+| FR-09 | A KK / RU / EN switch in the navigation bar changes every text of the site and keeps the visitor on the same tab |
+| FR-10 | A navigation bar on the right switches between the tabs Skills, Hobbies, Games, Projects |
+| FR-11 | The page shows a short privacy statement in the footer: what is published and what is not |
+| FR-12 | (could) The Hobbies tab links to my Blender models (Sketchfab or a Google Drive folder) |
 
 At least 6 non-functional requirements. **Quality:** responsiveness, usability, accessibility,
 privacy, security, performance, maintainability: all seven covered between them.
 
 | ID | Quality | Non-functional requirement (measurable) |
 | --- | --- | --- |
-| NFR-01 | | |
-| NFR-02 | | |
-| NFR-03 | | |
-| NFR-04 | | |
-| NFR-05 | | |
-| NFR-06 | | |
+| NFR-01 | Responsiveness | The site works from 360 px to 1920 px wide with no horizontal scroll; below 768 px the left panel and the tabs stack in one column |
+| NFR-02 | Usability | The contacts are visible on the first screen with 0 clicks on desktop, and the language switch is always visible in the navigation bar |
+| NFR-03 | Accessibility | Lighthouse Accessibility score is 90 or more; every image has an `alt`; the tabs and the language switch work with the keyboard |
+| NFR-04 | Privacy | No home address, phone number, photo, student ID or grades anywhere in `site/` (checker W3 passes) |
+| NFR-05 | Security | The site is served only over HTTPS; it has no form and no login; e-mail addresses are not written as plain text in the HTML (they are assembled by JavaScript) so that simple bots cannot collect them |
+| NFR-06 | Performance | The deployed page loads in 2 seconds or less and Lighthouse Performance is 90 or more; the whole site is under 1 MB |
+| NFR-07 | Maintainability | All texts of the three languages are in one file (`site/js/i18n.js`), grouped by key, so a phrase is changed in one place; no page is copied per language |
 
 ### 2.3 User stories and acceptance criteria
 
@@ -68,23 +73,25 @@ At least 6 stories:
 
 | ID | As a … I want … so that … |
 | --- | --- |
-| US-01 | |
-| US-02 | |
-| US-03 | |
-| US-04 | |
-| US-05 | |
-| US-06 | |
+| US-01 | As a foreign player I met in a game, I want to switch the site from Russian to English so that I can read about the person I play with |
+| US-02 | As a friend, I want to open my 3D models from the site so that I can show them to other people |
+| US-03 | As a groupmate, I want to find Tomiris's contacts quickly so that I can message her |
+| US-04 | As a Kazakh-speaking visitor, I want to switch to Kazakh and stay on the same tab so that I do not lose my place |
+| US-05 | As a visitor on a phone, I want the site to fit my screen so that I can read it without zooming |
+| US-06 | As a gamer, I want to see what games Tomiris plays now and her Steam profile so that we can play together |
+| US-07 | As a possible teammate, I want to see her project and plans so that I know if we can work together |
 
 At least one criterion per story, in Given / When / Then:
 
 | ID | Story | Given | When | Then |
 | --- | --- | --- | --- | --- |
-| AC-01 | US-01 | | | |
-| AC-02 | US-02 | | | |
-| AC-03 | US-03 | | | |
-| AC-04 | US-04 | | | |
-| AC-05 | US-05 | | | |
-| AC-06 | US-06 | | | |
+| AC-01 | US-01 | the site is open in Russian | the visitor clicks EN | the navigation, headings, texts, buttons and the page title are in English and `<html lang="en">` |
+| AC-02 | US-02 | the Hobbies tab is open | the visitor clicks the link to my 3D models | the models page (Sketchfab or Google Drive) opens in a new tab |
+| AC-03 | US-03 | the page has just loaded on a desktop | the visitor looks at the left panel | Telegram, GitHub and both e-mails are visible without any click, and each opens the right app or page |
+| AC-04 | US-04 | the Games tab is open in Russian | the visitor clicks KK | the Games tab stays open, all its text is in Kazakh and `<html lang="kk">` |
+| AC-05 | US-05 | a phone screen 360 px wide | the visitor opens the site | the panels are in one column, there is no horizontal scroll and the tabs can be tapped |
+| AC-06 | US-06 | the site is open | the visitor opens the Games tab | the games I play now are listed and the Steam link opens my Steam profile in a new tab |
+| AC-07 | US-07 | the site is open | the visitor opens the Projects tab and clicks EdgeGuard | the GitHub repository UtroAme/edgeguard-iiot-ids opens in a new tab |
 
 ### 2.4 Backlog
 
@@ -92,9 +99,17 @@ At least one criterion per story, in Given / When / Then:
 
 | Item | Stories / requirements | Priority | Iteration | Status |
 | --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
+| Base layout: left profile panel and right tabs | FR-01, FR-10, US-05, NFR-01 | must | 1 | planned |
+| Profile text, age and contacts | FR-02, FR-08, US-03, NFR-02, NFR-05 | must | 1 | planned |
+| Skills and languages | FR-03, FR-04 | must | 1 | planned |
+| Hobbies | FR-05 | must | 1 | planned |
+| KK / RU / EN switch with all texts in i18n.js | FR-09, US-01, US-04, NFR-07 | must | 1 | planned |
+| Privacy statement | FR-11, NFR-04 | must | 1 | planned |
+| Visual design: purple card style, emblem, animations | FR-01, NFR-03 | should | 2 | planned |
+| Games tab and Steam link | FR-06, US-06 | should | 2 | planned |
+| Project and plans | FR-07, US-07 | should | 2 | planned |
+| Deployment on InfinityFree over HTTPS | NFR-05, NFR-06 | must | 2 | planned |
+| Link to my Blender models | FR-12, US-02 | could | 2 | planned |
 
 ### 2.5 Checkpoints
 
@@ -120,11 +135,14 @@ language version exists (`n/a` for an image without text).
 
 | Item | kk | ru | en | Source and owner | Licence or permission |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
-| | | | | | |
-| | | | | | |
-| | | | | | |
-| | | | | | |
+| Profile panel texts (name, age, course, school, major, description) | yes | yes | yes | Written by me (Tomiris); owner: me | My own content |
+| Skills and languages | yes | yes | yes | My own self-assessment; owner: me | My own content |
+| Hobbies and the list of games I play | yes | yes | yes | Written by me; game titles belong to their publishers and are used as names only | Titles as text only, no cover art or logos |
+| Emblem and banner decoration (SVG and CSS) | n/a | n/a | n/a | Generated by Bolt.new for this site; owner: me | Original generated graphic, no third-party character |
+| Contact icons (Telegram, GitHub, e-mail, Steam) | n/a | n/a | n/a | Recorded in §4.5 after generation | Licence recorded in §4.5 |
+| EdgeGuard IIoT IDS project card | yes | yes | yes | My own GitHub repository UtroAme/edgeguard-iiot-ids; owner: me | My own project |
+| Privacy statement | yes | yes | yes | Written by me; owner: me | My own content |
+| Link to my Blender models (could) | yes | yes | yes | My own models on Sketchfab or Google Drive; owner: me | My own work |
 
 ### 3.2 Personal details
 
@@ -132,25 +150,39 @@ language version exists (`n/a` for an image without text).
 
 | Detail | Decision | Why |
 | --- | --- | --- |
-| | | |
-| | | |
-| | | |
-| | | |
-| | | |
+| Full name | public | The site is about me; people need to know who I am |
+| Age (19) | public | Helps visitors understand who I am; it does not identify where I live |
+| KBTU, SITE, Information Systems, 3rd year | public | It is my education, the brief asks for it |
+| Telegram @UtroAme | public | My Telegram does not show my phone number or other private data |
+| GitHub UtroAme | public | It shows my projects and is already public |
+| KBTU e-mail and personal e-mail | public | A contact that shows no address or phone; assembled by JavaScript against bots |
+| Steam profile | public | So people can play together with me |
+| Home address | omitted | Private, not needed by any visitor |
+| Phone number | omitted | Private; Telegram is enough to contact me |
+| My photo | omitted | I do not want to publish it now |
+| Student ID and grades | omitted | Private identifiers, forbidden by the brief |
+
+No other person is on the site, so no permission was needed.
 
 ### 3.3 Privacy and ethical risks
 
 | Risk | What could go wrong on my site | What I did about it |
 | --- | --- | --- |
-| Oversharing | | |
-| Copyright | | |
-| False claims | | |
-| Bias in generated text | | |
-| Account security | | |
+| Oversharing | My address, phone or photo could appear, or a contact could reveal my phone number | They are excluded (§3.2); Telegram shows only my username; the checker W3 looks for phone numbers and IDs |
+| Copyright | Game cover art, game characters or a copied template could be used without permission | Game titles as text only; my own emblem instead of any character; every reused part named with its licence in §4.5 |
+| False claims | The AI could invent awards, projects or skills I do not have, or raise my skill levels | Skill percentages are my own estimate, languages use CEFR levels; I read every sentence and remove anything that is not true |
+| Bias in generated text | AI text and translations could sound generic, exaggerated or unnatural in Kazakh or Russian | I review the Kazakh and Russian texts myself and remove generic praise; the English is checked in the user test |
+| Account security | My InfinityFree, GitHub or Bolt account could be stolen and the site changed | Strong unique passwords, 2FA on GitHub, no password or key committed to the repository |
 
 ### 3.4 Contact method
 
 <!-- The method, and why it exposes no unnecessary personal data. Write below this line -->
+
+Contact links in the left panel: Telegram (@UtroAme), GitHub (UtroAme), my KBTU e-mail and my
+personal e-mail. There is no contact form, so the site collects and stores no data from visitors.
+My Telegram shows only my username, not my phone number, and the e-mail addresses contain no address
+or phone. The e-mails are assembled by JavaScript so simple bots that read the HTML cannot collect
+them.
 
 ---
 
