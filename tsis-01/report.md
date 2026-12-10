@@ -120,7 +120,7 @@ is optional: a question you asked me, and the answer, if any.
 | --- | --- | --- | --- | --- |
 | CP1 Requirements | 2026-12-10 | e0c3949 | none | Baseline, 12 FR, 7 NFR covering the seven qualities, 7 user stories with Given / When / Then criteria, backlog in 2 iterations, content inventory, privacy decisions, five risks, contact method |
 | CP2 Design | 2026-12-10 | 3cea725 | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
-| CP3 Prototype | | | | |
+| CP3 Prototype | 2026-12-10 | | none | First AI output from Bolt committed unchanged (e81595f); clean-up of Vite leftovers and Bolt meta tags; §4.5 and §5 filled; the site uploaded to InfinityFree htdocs and opened over HTTPS at https://utroame-portfolio.infinityfree.io (first load in my Chrome showed a cached 403 from before the upload; it worked after the upload) |
 | CP4 Quality | | | | |
 | CP5 Launch | | | | |
 
@@ -448,7 +448,7 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 
 | | |
 | --- | --- |
-| Public URL (https://…) | |
+| Public URL (https://…) | https://utroame-portfolio.infinityfree.io |
 | Final commit | |
 | Release tag | |
 | Launch date | |
