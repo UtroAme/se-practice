@@ -122,7 +122,7 @@ is optional: a question you asked me, and the answer, if any.
 | CP2 Design | 2026-12-10 | 3cea725 | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
 | CP3 Prototype | 2026-12-10 | adfd7a0 | none | First AI output from Bolt committed unchanged (e81595f); clean-up of Vite leftovers and Bolt meta tags; §4.5 and §5 filled; the site uploaded to InfinityFree htdocs and opened over HTTPS at https://utroame-portfolio.infinityfree.io (first load in my Chrome showed a cached 403 from before the upload; it worked after the upload) |
 | CP4 Quality | 2026-12-10 | 9af6749 | none | Agentic review R1–R12 with my decisions (7 accepted, 2 corrected, 3 rejected) and the fixes: translated name, badges and meta line, Kazakh typo and surname spelling, `div` instead of `header` around `main`, CSP, favicon request removed, i18n.js guard, nav label; §8 filled; executed tests, automated checks and translations table |
-| CP5 Launch | 2026-12-11 | CP5_HASH | none | After CP4 (9af6749) and its follow-up 51c89ad (refactor, HTTPS redirect, T-16): screenshots in evidence/, the launch record §9, the reflection §10, AI_USAGE.md, submission.yml, release tag tsis-01-release |
+| CP5 Launch | 2026-12-11 | 8b2d7e1 | none | After CP4 (9af6749) and its follow-up 51c89ad (refactor, HTTPS redirect, T-16): screenshots in evidence/, the launch record §9, the reflection §10, AI_USAGE.md, submission.yml, release tag tsis-01-release |
 
 ---
 
