@@ -1,0 +1,5 @@
+# Send every visitor to HTTPS (InfinityFree passes the original protocol in X-Forwarded-Proto)
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

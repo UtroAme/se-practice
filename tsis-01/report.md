@@ -380,7 +380,7 @@ accessibility, browser compatibility, error handling, deployed-site: all nine at
 | T-12 | deployed-site | Open the public URL and read the protocol, encoding, Kazakh text and console | HTTPS, UTF-8, Kazakh letters correct, no console error | https:, UTF-8, ә ғ қ ң ө ұ ү і displayed correctly, no console error (no CSP violation, no favicon 404) | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
 | T-13 | deployed-site | Open the public URL after uploading the CP4 files (16:47) | The new files are loaded | The browser kept the old js/i18n.js and js/main.js from its cache: the Kazakh typo was still shown (defect, see §7.2 T-15) | FAIL | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
 | T-15 | deployed-site | After adding ?v= to the CSS and JS links and uploading index.html, reload the public URL | The new files are loaded | The page loads js/i18n.js?v=2 and js/main.js?v=2; the Kazakh surname and «деректерді» are correct; 36 keys per language | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
-| T-14 | browser compatibility | | | | | |
+| T-14 | browser compatibility | On my phone open the public URL, switch the languages and the tabs, open the links | The layout fits the phone, the switch and the tabs work, the links open | One column, the badges, profile line "КБТУ · ШИТИИ · 19 лет", contacts and tabs are shown correctly; the languages, tabs and links worked | PASS | Deployed site, iPhone, Safari (WebKit), iOS, 2026-12-11 17:28 |
 
 ### 7.3 Automated checks
 
@@ -389,7 +389,7 @@ The tool, what it checked, and its real output or score.
 | Tool | What it checked | Result |
 | --- | --- | --- |
 | Lighthouse (Chrome DevTools), desktop, 2026-12-11 17:08 | The deployed site | Performance 100, Accessibility 96, Best Practices 100, SEO not computed (Lighthouse warns the URL was redirected to ?i=2 by the InfinityFree bot check) |
-| Lighthouse (Chrome DevTools), mobile, 2026-12-11 | The deployed site | Performance 81 (Total Blocking Time 750 ms), Accessibility 96, Best Practices 100, SEO not computed (same redirect); NFR-06 "Performance 90 or more" is not met on mobile, the page still loads in 1.6 s (LCP); the failed audit "Background and foreground colors do not have a sufficient contrast ratio" on `span.pill` was fixed (badge text #d9c8f5, 6.5:1) |
+| Lighthouse (Chrome DevTools), mobile, 2026-12-11 | The deployed site | Performance 81 (Total Blocking Time 750 ms), Accessibility 96, Best Practices 100, SEO not computed (same redirect); NFR-06 "Performance 90 or more" is not met on mobile, the page still loads in 1.6 s (LCP); the failed audit "Background and foreground colors do not have a sufficient contrast ratio" listed `span.pill` (fixed: badge text #d9c8f5, 6.5:1) and, on the re-run, `button.lang-btn.is-active` (fixed: #7656b8, 5.5:1) |
 | W3C Nu Html Checker (vnu 26.12.10), file upload of site/index.html | HTML validity | 0 errors, 3 warnings: the Content-Security-Policy meta tag "blocks" css/style.css, js/i18n.js and js/main.js. This happens only on the uploaded copy, which has no origin for `'self'`; on the deployed site the three files load and the console has no CSP error (T-12, T-15). Checking by URL failed: "500 Server closed connection without sending any data back" (InfinityFree bot check) |
 | W3C CSS Validator (jigsaw), file upload of site/css/style.css | CSS validity | "Поздравляем! Ошибок не обнаружено", CSS3 + SVG, 1 warning. Checking by URL gave no result: the validator received the bot-check page and found no stylesheet |
 
@@ -399,6 +399,7 @@ Lighthouse desktop: Performance 100 | Accessibility 96 | Best Practices 100 | SE
 Lighthouse mobile:  Performance 81 | Accessibility 96 | Best Practices 100 | SEO — (redirected to ?i=1)
   FCP 1.4 s, LCP 1.6 s, TBT 750 ms, CLS 0
   Failed: Background and foreground colors do not have a sufficient contrast ratio — span.pill (2 elements)
+  After the badge fix, re-run: Failed: … contrast ratio — button.lang-btn.is-active (then fixed: #7656b8)
 W3C Nu Html Checker, index.html (file upload), vnu 26.12.10:
   Warning: Resource violates Content Security Policy (meta tag): external stylesheet css/style.css?v=3 blocked by style-src directive. From line 10
   Warning: Resource violates Content Security Policy (meta tag): external script js/i18n.js?v=3 blocked by script-src directive. From line 177
@@ -414,7 +415,7 @@ With at least one other person. Their role, not their name.
 
 | Tester (role) | What they tried | What they found | What I corrected |
 | --- | --- | --- | --- |
-| | | | |
+| A friend, on their own device, 2026-12-11 | Opened the site from the link I sent, looked through the profile, the tabs and the languages | The browser showed "Not secure" next to the address; everything else worked. The cause: the link opened the site over plain http://, and InfinityFree did not redirect it to https:// (I reproduced it: http://utroame-portfolio.infinityfree.io stayed on http) | Added site/.htaccess with a 301 redirect from HTTP to HTTPS and, as a fallback, a check at the top of js/main.js that moves a visitor from http: to https:; re-checked after upload (T-16) |
 
 ### 7.5 Security and dependability
 
@@ -468,7 +469,7 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 | 7 | R9 (Low, error handling): favicon.ico 404 — add an SVG favicon of the emblem | corrected | I do not want an extra icon file; I only want the 404 gone | `<link rel="icon" href="data:,">`: the browser no longer requests /favicon.ico, no 404 in the console |
 | 8 | R11 (Low, FR-08): the Telegram link did not show the username | corrected | The same was true of GitHub, so I show the username on both, not only on Telegram | Link texts "Telegram @UtroAme" and "GitHub UtroAme" in site/index.html |
 | 9 | R12 (Info, FR-12, AC-02): no link to my 3D models | accepted | Correct, but the models are not uploaded yet | Kept as a known FAIL: AC-02 and T-07 FAIL, explained in §9.3; the link is added when the models are online |
-| 10 | R4 (Medium, NFR-03): the active language button has white on #8a6bc9, contrast 4.18:1 | rejected | It is close to 4.5:1, the text is short and bold (KK / RU / EN) and I had no problem reading it; I re-check it with Lighthouse in §7.3 | The ratio 4.18:1 computed in the review; Lighthouse result in §7.3 |
+| 10 | R4 (Medium, NFR-03): the active language button has white on #8a6bc9, contrast 4.18:1 | corrected | First I rejected it: 4.18:1 is close to 4.5:1 and the text is short and bold; I said I would re-check with Lighthouse. Lighthouse mobile then listed `button.lang-btn.is-active` as failing, so I fixed it, with a different colour than the review proposed | site/css/style.css `.lang-btn.is-active` background #7656b8, white text 5.5:1; Lighthouse result in §7.3 |
 | 11 | R5 (Medium, false claims): call EdgeGuard a team project | rejected | In the end I did the EdgeGuard project alone, and the text on the site only says "a data-mining project", it claims nothing more | site/js/i18n.js `project_desc` unchanged |
 | 12 | R10 (Low): with JavaScript off the two e-mail rows are empty; show them in `<noscript>` | rejected | Very few visitors turn JavaScript off; Telegram and GitHub still work without it; writing the e-mails in `<noscript>` would put them back into the HTML for bots (NFR-05) | site/index.html unchanged |
 

@@ -277,8 +277,8 @@ body {
 }
 
 .lang-btn.is-active {
-  background: var(--purple);
-  border-color: var(--purple);
+  background: #7656b8; /* 5.5:1 with white text (Lighthouse contrast fix) */
+  border-color: #7656b8;
   color: #ffffff;
 }
 

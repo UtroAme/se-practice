@@ -1,6 +1,12 @@
 (function () {
   "use strict";
 
+  /* Fallback for NFR-05 if the server redirect does not run: never stay on plain HTTP on the public host. */
+  if (location.protocol === "http:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    location.replace("https:" + location.href.slice(5));
+    return;
+  }
+
   var TAB_IDS = ["skills", "hobbies", "games", "projects"];
   var LANGS = ["kk", "ru", "en"];
   var DEFAULT_LANG = "ru";

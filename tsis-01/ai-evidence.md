@@ -246,26 +246,34 @@ I reviewed the four files against FR-01–FR-12, NFR-01–NFR-07 and AC-01–AC-
 
 | | |
 | --- | --- |
-| Phase (planning / implementation / testing / debugging / refactoring / review) | |
-| Tool and model | |
-| Date | |
-| Context given (files, requirements, constraints) | |
+| Phase (planning / implementation / testing / debugging / refactoring / review) | testing |
+| Tool and model | Claude (claude.ai), model Claude Opus 5.5 (claude-opus-5-5) |
+| Date | 2026-12-11 |
+| Context given (files, requirements, constraints) | The deployed site https://utroame-portfolio.infinityfree.io after I uploaded the CP4 files; report.md §7 (the tests to run); the site/ folder |
 
 ### Prompt
 
 ```text
-(paste here)
+план бесплатный и я залила новый файлы давай перейдем к тестам
 ```
 
 ### Response
 
 ```text
-(paste here)
+[tool calls: opened https://utroame-portfolio.infinityfree.io in the built-in browser, read the loaded scripts, I18N.kk.name and searched the texts for «дерлерді»; opened js/i18n.js?v=2 directly; edited site/index.html]
+
+Тесты уже нашли первый настоящий дефект. Файлы ты залила правильно, но **браузер продолжает брать старые `i18n.js` и `main.js` из кэша**. Сама страница новая, бейджи переводятся, а тексты в ней старые: опечатка «дерлерді» видна до сих пор. Любой, кто открывал сайт вчера, тоже увидит старую версию.
+
+**Исправление.** В `index.html` к подключённым файлам добавлен номер версии: `css/style.css?v=2`, `js/i18n.js?v=2`, `js/main.js?v=2`. Для браузера это новый адрес, поэтому он скачивает файл заново. Я проверила: по адресу с `?v=2` сервер отдаёт уже новый `i18n.js`. Файл в твоей папке обновлён.
+
+**Залей только `index.html`** в `htdocs` с заменой и напиши «готово». Дальше я сама прогоню все тесты на публичном сайте. Этот случай пойдёт в отчёт как дефект, найденный тестом на задеплоенном сайте. Для §7 это хорошо: это настоящая находка, а не придуманная.
 ```
 
 ### My evaluation
 
 <!-- Write below this line -->
+
+Useful: it found quickly why the site did not update after my upload (the browser kept the old i18n.js and main.js in its cache) and fixed it with ?v= on the file links. On my own I would have spent much more time going through a list of possible causes to find the error.
 
 ---
 
@@ -273,26 +281,47 @@ I reviewed the four files against FR-01–FR-12, NFR-01–NFR-07 and AC-01–AC-
 
 | | |
 | --- | --- |
-| Phase (planning / implementation / testing / debugging / refactoring / review) | |
-| Tool and model | |
-| Date | |
-| Context given (files, requirements, constraints) | |
+| Phase (planning / implementation / testing / debugging / refactoring / review) | debugging |
+| Tool and model | Claude (claude.ai), model Claude Opus 5.5 (claude-opus-5-5) |
+| Date | 2026-12-10 |
+| Context given (files, requirements, constraints) | My screenshot of the InfinityFree File Manager (htdocs) and of the 403 Forbidden page; the public URL |
 
 ### Prompt
 
 ```text
-(paste here)
+смотри я все вставило под корневой папку и на сайте серовно 403
+[attached: a screenshot of the InfinityFree File Manager showing htdocs with css, js, AGENTS.md, index.html, README.md]
 ```
 
 ### Response
 
 ```text
-(paste here)
+[formatting note: the code fence inside the response is written as ''' instead of three backticks so that this markdown block stays valid; nothing else is changed]
+[tool calls: fetched https://utroame-portfolio.infinityfree.io/ with WebFetch (failed: client_error), then opened it in the built-in browser and took a screenshot: the site loaded over HTTPS]
+
+Сайт работает. Я открыла **https://utroame-portfolio.infinityfree.io** во встроенном браузере: по HTTPS всё загружается, видны баннер, эмблема, навыки и контакты на русском.
+
+Значит, с файлами всё правильно, а 403 видит только твой Chrome. Скорее всего, у него в кэше осталась ошибка с того момента, когда `htdocs` ещё был пустым. Ещё бывает, что какое-то расширение мешает антибот-проверке InfinityFree: она работает через JavaScript и cookie. Попробуй по очереди:
+1. Открой сайт в окне инкогнито (Ctrl+Shift+N).
+2. Если работает, в обычном окне нажми Ctrl+Shift+Delete и очисти кэш и cookie за последний час. Или отключи расширения для этого сайта.
+3. Ещё проверь с телефона через мобильный интернет: это тебе всё равно понадобится для скриншота `launch-mobile.png`.
+
+Когда откроется, закоммить CP3. Строку CP3 в §2.5 я заполню в следующем коммите:
+'''
+git add tsis-01
+git commit -m "tsis-01: CP3 prototype deployed to utroame-portfolio.infinityfree.io"
+git push
+git rev-parse --short HEAD
+'''
+
+Пришли хэш и свои оценки к Exchange 1 и 2 (2–3 предложения по-русски). Потом CP4: ты отправляешь мне промпт на ревью кода, я делаю ревью, а потом прогоняем тесты.
 ```
 
 ### My evaluation
 
 <!-- Write below this line -->
+
+This was the first time I used InfinityFree, so I uploaded the files to the root as usual, deleted the main file from which everything starts, and by mistake also put the whole site/ folder there; because of that I got the 403 error again. Luckily, fixing it by hand took only a couple of minutes.
 
 ---
 
