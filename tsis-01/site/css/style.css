@@ -126,12 +126,22 @@ body {
 
 .pill {
   background: rgba(184, 156, 230, 0.16);
-  color: var(--lilac);
+  color: #d9c8f5; /* 6.5:1 on the badge background (Lighthouse contrast fix) */
   border: 1px solid rgba(184, 156, 230, 0.5);
   border-radius: 999px;
   padding: 3px 12px;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--card-soft);
+  border-left: 3px solid var(--lilac);
+  color: var(--text);
+  font-size: 0.9rem;
 }
 
 .meta-line {

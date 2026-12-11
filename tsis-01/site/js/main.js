@@ -35,7 +35,32 @@
 
   function tabFromHash() {
     var id = (location.hash || "").replace("#", "");
-    return TAB_IDS.indexOf(id) !== -1 ? id : TAB_IDS[0];
+    if (TAB_IDS.indexOf(id) !== -1) {
+      if (notice) notice.hidden = true;
+      return id;
+    }
+    if (id) showNotice("msg_unknown_section"); /* the address named a section that does not exist */
+    return TAB_IDS[0];
+  }
+
+  /* ---------- Notice (validation of the address) ---------- */
+
+  var notice = document.getElementById("notice");
+  var noticeTimer = null;
+
+  function noticeText(key) {
+    var lang = document.documentElement.lang;
+    if (typeof I18N !== "undefined" && I18N[lang] && I18N[lang][key]) return I18N[lang][key];
+    return "Раздел не найден — открыт раздел «Навыки».";
+  }
+
+  function showNotice(key) {
+    if (!notice) return;
+    notice.dataset.key = key;
+    notice.textContent = noticeText(key);
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(function () { notice.hidden = true; }, 6000);
   }
 
   tabs.forEach(function (tab, index) {
@@ -93,6 +118,8 @@
       if (text !== null) el.textContent = text;
     });
 
+    if (notice && !notice.hidden && notice.dataset.key) notice.textContent = noticeText(notice.dataset.key);
+
     var emblem = document.querySelector(".emblem");
     if (emblem && t(dict, "emblem_alt")) emblem.setAttribute("aria-label", dict.emblem_alt);
 
@@ -144,8 +171,8 @@
 
   /* ---------- Init ---------- */
 
-  showTab(tabFromHash(), false);
   applyLang(savedLang() || DEFAULT_LANG);
+  showTab(tabFromHash(), false);
 
   window.addEventListener("hashchange", function () {
     showTab(tabFromHash(), false);

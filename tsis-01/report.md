@@ -121,7 +121,7 @@ is optional: a question you asked me, and the answer, if any.
 | CP1 Requirements | 2026-12-10 | e0c3949 | none | Baseline, 12 FR, 7 NFR covering the seven qualities, 7 user stories with Given / When / Then criteria, backlog in 2 iterations, content inventory, privacy decisions, five risks, contact method |
 | CP2 Design | 2026-12-10 | 3cea725 | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
 | CP3 Prototype | 2026-12-10 | adfd7a0 | none | First AI output from Bolt committed unchanged (e81595f); clean-up of Vite leftovers and Bolt meta tags; §4.5 and §5 filled; the site uploaded to InfinityFree htdocs and opened over HTTPS at https://utroame-portfolio.infinityfree.io (first load in my Chrome showed a cached 403 from before the upload; it worked after the upload) |
-| CP4 Quality | | | | |
+| CP4 Quality | 2026-12-10 | 9af6749 | none | Agentic review R1–R12 with my decisions (7 accepted, 2 corrected, 3 rejected) and the fixes: translated name, badges and meta line, Kazakh typo and surname spelling, `div` instead of `header` around `main`, CSP, favicon request removed, i18n.js guard, nav label; §8 filled; executed tests, automated checks and translations table |
 | CP5 Launch | | | | |
 
 ---
@@ -317,23 +317,28 @@ first four each at least once. Use the columns of your three languages.
 
 | Element | Kind | Kazakh | Russian | English |
 | --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
+| Tab "Skills" | navigation | Дағдылар | Навыки | Skills |
+| Tab "Projects" | navigation | Жобалар | Проекты | Projects |
+| Navigation label (aria-label) | navigation | Сайт бөлімдері | Разделы сайта | Site sections |
+| Language switch label (aria-label of KK / RU / EN) | button | Тілді таңдау | Выбор языка | Language selection |
+| Link button to the EdgeGuard repository | button | GitHub-та ашу | Открыть на GitHub | Open on GitHub |
+| Link button to my Steam profile | button | Менің Steam профилім | Мой профиль в Steam | My Steam profile |
+| Message for an unknown section in the address (#abc) | validation | Мұндай бөлім жоқ — «Дағдылар» бөлімі ашылды. | Раздел не найден — открыт раздел «Навыки». | Section not found — the Skills section is open. |
+| Page title (`<title>`) | metadata | Томирис Жазыкбаева — ҚБТУ АТжИМ студенті | Томирис Жазыкбаева — студентка КБТУ ШИТИИ | Tomiris Zhazykbayeva — KBTU SITE student |
+| Page description (`<meta name="description">`) | metadata | Томирис Жазыкбаеваның жеке сайты: ақпараттық жүйелер мамандығының 3 курс студенті (ҚБТУ, АТжИМ)… | Личный сайт Томирис Жазыкбаевой: студентка 3 курса информационных систем (КБТУ, ШИТИИ)… | Personal website of Tomiris Zhazykbayeva: 3rd-year Information Systems student (KBTU, SITE)… |
+| Emblem text alternative (aria-label) | metadata | Эмблема: ортасында кубы бар дөңгелектегі алты бұрышты жұлдыз | Эмблема: шестиконечная звезда в круге с кубом в центре | Emblem: six-pointed star in a circle with a cube in the centre |
+| Profile line | content | ҚБТУ · АТжИМ · 19 жас | КБТУ · ШИТИИ · 19 лет | KBTU · SITE · 19 years old |
+| Contacts heading | content | Байланыстар | Контакты | Contacts |
+| Hobby: game lore | content | Ойындардың лорын талдау (FNAF) | Анализ лора игр (FNAF) | Analysing game lore (FNAF) |
 
 ### 6.2 Review and encoding
 
 | | |
 | --- | --- |
-| How I reviewed the translations (and which tools assisted) | |
-| How the switch keeps the visitor on the same page | |
-| `lang` attribute per language | |
-| UTF-8 and Kazakh letters checked on the deployed site | |
+| How I reviewed the translations (and which tools assisted) | Bolt.new wrote the first Kazakh and English texts and Claude translated my report answers; I read every Kazakh and Russian string in `js/i18n.js` myself (Kazakh is my native language) and fixed: the typo «дерлерді» → «деректерді», my surname «Жазықбаева» → «Жазыкбаева» (it does not change in Kazakh), the school name SITE → ШИТИИ (ru) and АТжИМ (kk), KBTU → КБТУ / ҚБТУ, the major badge ИС / АЖ; the English was checked in the user test (§7.4) |
+| How the switch keeps the visitor on the same page | The language buttons only replace the texts of elements with `data-i18n` and never change the URL hash, so the open tab stays (T-04); the choice is saved in `localStorage` and restored after a reload (T-05) |
+| `lang` attribute per language | `<html lang="kk">`, `<html lang="ru">`, `<html lang="en">`, set by `applyLang` on every switch; the HTML file itself starts with `lang="ru"` (T-03, T-04) |
+| UTF-8 and Kazakh letters checked on the deployed site | `<meta charset="UTF-8">`; on https://utroame-portfolio.infinityfree.io `document.characterSet` is UTF-8 and ә ғ қ ң ө ұ ү і are displayed correctly (T-12) |
 
 ---
 
@@ -345,12 +350,13 @@ Every acceptance criterion from §2.3. **Result:** `PASS` or `FAIL`.
 
 | Criterion | Requirement(s) | Test(s) | Result |
 | --- | --- | --- | --- |
-| AC-01 | | | |
-| AC-02 | | | |
-| AC-03 | | | |
-| AC-04 | | | |
-| AC-05 | | | |
-| AC-06 | | | |
+| AC-01 | FR-09, NFR-07 | T-03 | PASS |
+| AC-02 | FR-12 | T-07 | FAIL |
+| AC-03 | FR-08, NFR-02, NFR-05 | T-08, T-09 | PASS |
+| AC-04 | FR-09, FR-10 | T-04, T-05 | PASS |
+| AC-05 | NFR-01 | T-06 | PASS |
+| AC-06 | FR-06 | T-01, T-08 | PASS |
+| AC-07 | FR-07 | T-01, T-08 | PASS |
 
 ### 7.2 Executed tests
 
@@ -360,18 +366,21 @@ accessibility, browser compatibility, error handling, deployed-site: all nine at
 
 | ID | Category | Steps | Expected | Observed | Result | Environment |
 | --- | --- | --- | --- | --- | --- | --- |
-| T-01 | | | | | | |
-| T-02 | | | | | | |
-| T-03 | | | | | | |
-| T-04 | | | | | | |
-| T-05 | | | | | | |
-| T-06 | | | | | | |
-| T-07 | | | | | | |
-| T-08 | | | | | | |
-| T-09 | | | | | | |
-| T-10 | | | | | | |
-| T-11 | | | | | | |
-| T-12 | | | | | | |
+| T-01 | navigation | Click the tabs Hobbies, Games, Projects, Skills one after another | Only the clicked panel is visible, its tab is selected and the address hash changes | Each click showed exactly one panel (panel-hobbies, panel-games, panel-projects, panel-skills), `aria-selected` moved to the clicked tab, the hash became #hobbies, #games, #projects, #skills | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-02 | navigation | Open /#projects, then /#does-not-exist | #projects opens the Projects tab; an unknown hash opens Skills | #projects opened Projects; #does-not-exist opened Skills and the address became #skills | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-03 | language switching | On the Skills tab click RU, then EN | Every text in English, `<html lang="en">`, English title, description and navigation label | No Cyrillic letter left on the page; lang=en; title "Tomiris Zhazykbayeva — KBTU SITE student"; description and nav label "Site sections" in English; profile "Tomiris Zhazykbayeva, 3rd year, IS, KBTU · SITE · 19 years old" | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-04 | language switching | Open the Games tab in Russian, click KK | The Games tab stays open, its text is in Kazakh, `<html lang="kk">` | Games stayed open (#games), lang=kk, "Қазір ойнайтын ойындар", profile line in Kazakh | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-05 | language switching | After choosing KK, reload the page | The language and the tab are kept | After reload the page was in Kazakh on the Games tab; localStorage held lang=kk | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-06 | responsive layout | Set the viewport to 360 × 800 and open the Skills tab | One column, no horizontal scroll, tabs and language switch usable | The left panel is above the tabs, the page is exactly 360 px wide (no horizontal scroll), the four tabs and KK / RU / EN fit on screen | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11, viewport 360 × 800 |
+| T-07 | links | Look for the link to my 3D models | A link opens my models on Sketchfab or Google Drive | There is no such link: the models are not uploaded yet (it should be in the Projects tab) | FAIL | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-08 | links | Check every external link: Telegram, GitHub, Steam, EdgeGuard | Correct address, opens in a new tab with rel="noopener noreferrer" | t.me/UtroAme, github.com/UtroAme, steamcommunity.com/id/UtroAme, github.com/UtroAme/edgeguard-iiot-ids; all with target=_blank and rel="noopener noreferrer" | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-09 | forms | The site has no form: check the contact e-mail links instead and the HTML the server sends | No form or input; working mailto links; no address in the HTML source | 0 forms and 0 inputs; mailto:t_zhazykbayeva@kbtu.kz and mailto:Xorosh4elovek@gmail.com built by JavaScript; the HTML from the server contains neither address | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-10 | accessibility | Focus the Skills tab and press the right arrow key | The next tab opens and has a visible focus ring; every image and SVG has a text alternative | Focus and selection moved to Hobbies (#hobbies) with a 2 px solid outline; 0 images without alt, every SVG has aria-label or aria-hidden | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-11 | error handling | Block js/i18n.js, open #games, click Projects | The page stays readable in Russian and the tabs still work | Russian text shown, Projects opened (#projects), no JavaScript error | PASS | Local copy of site/ served by Python http.server, headless Chromium (Playwright), 2026-12-11 |
+| T-12 | deployed-site | Open the public URL and read the protocol, encoding, Kazakh text and console | HTTPS, UTF-8, Kazakh letters correct, no console error | https:, UTF-8, ә ғ қ ң ө ұ ү і displayed correctly, no console error (no CSP violation, no favicon 404) | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-13 | deployed-site | Open the public URL after uploading the CP4 files (16:47) | The new files are loaded | The browser kept the old js/i18n.js and js/main.js from its cache: the Kazakh typo was still shown (defect, see §7.2 T-15) | FAIL | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-15 | deployed-site | After adding ?v= to the CSS and JS links and uploading index.html, reload the public URL | The new files are loaded | The page loads js/i18n.js?v=2 and js/main.js?v=2; the Kazakh surname and «деректерді» are correct; 36 keys per language | PASS | Deployed https://utroame-portfolio.infinityfree.io, Chromium (Claude desktop built-in browser), Windows, 2026-12-11 |
+| T-14 | browser compatibility | | | | | |
 
 ### 7.3 Automated checks
 
@@ -379,10 +388,24 @@ The tool, what it checked, and its real output or score.
 
 | Tool | What it checked | Result |
 | --- | --- | --- |
-| | | |
+| Lighthouse (Chrome DevTools), desktop, 2026-12-11 17:08 | The deployed site | Performance 100, Accessibility 96, Best Practices 100, SEO not computed (Lighthouse warns the URL was redirected to ?i=2 by the InfinityFree bot check) |
+| Lighthouse (Chrome DevTools), mobile, 2026-12-11 | The deployed site | Performance 81 (Total Blocking Time 750 ms), Accessibility 96, Best Practices 100, SEO not computed (same redirect); NFR-06 "Performance 90 or more" is not met on mobile, the page still loads in 1.6 s (LCP); the failed audit "Background and foreground colors do not have a sufficient contrast ratio" on `span.pill` was fixed (badge text #d9c8f5, 6.5:1) |
+| W3C Nu Html Checker (vnu 26.12.10), file upload of site/index.html | HTML validity | 0 errors, 3 warnings: the Content-Security-Policy meta tag "blocks" css/style.css, js/i18n.js and js/main.js. This happens only on the uploaded copy, which has no origin for `'self'`; on the deployed site the three files load and the console has no CSP error (T-12, T-15). Checking by URL failed: "500 Server closed connection without sending any data back" (InfinityFree bot check) |
+| W3C CSS Validator (jigsaw), file upload of site/css/style.css | CSS validity | "Поздравляем! Ошибок не обнаружено", CSS3 + SVG, 1 warning. Checking by URL gave no result: the validator received the bot-check page and found no stylesheet |
 
 ```text
-(paste here)
+Lighthouse desktop: Performance 100 | Accessibility 96 | Best Practices 100 | SEO — (redirected to ?i=2)
+  FCP 0.4 s, LCP 0.4 s, TBT 40 ms, CLS 0.027
+Lighthouse mobile:  Performance 81 | Accessibility 96 | Best Practices 100 | SEO — (redirected to ?i=1)
+  FCP 1.4 s, LCP 1.6 s, TBT 750 ms, CLS 0
+  Failed: Background and foreground colors do not have a sufficient contrast ratio — span.pill (2 elements)
+W3C Nu Html Checker, index.html (file upload), vnu 26.12.10:
+  Warning: Resource violates Content Security Policy (meta tag): external stylesheet css/style.css?v=3 blocked by style-src directive. From line 10
+  Warning: Resource violates Content Security Policy (meta tag): external script js/i18n.js?v=3 blocked by script-src directive. From line 177
+  Warning: Resource violates Content Security Policy (meta tag): external script js/main.js?v=3 blocked by script-src directive. From line 178
+  Document checking completed. (0 errors)
+W3C Nu Html Checker by URL: 500 Server closed connection without sending any data back
+W3C CSS Validator, style.css (file upload): Поздравляем! Ошибок не обнаружено. CSS3 + SVG. Предупреждения (1)
 ```
 
 ### 7.4 Manual user test
@@ -397,12 +420,12 @@ With at least one other person. Their role, not their name.
 
 | Area | Status | Evidence |
 | --- | --- | --- |
-| HTTPS | | |
-| Input validation | | |
-| Secret handling | | |
-| Authentication (`none`, or the threat model) | | |
-| Graceful failure | | |
-| Backup of source files | | |
+| HTTPS | Done | The public URL opens over https: (T-12); InfinityFree certificate for utroame-portfolio.infinityfree.io |
+| Input validation | Not needed: no input | The site has no form and no input field (T-09); the only value read from the visitor is the URL hash, which is checked against the four tab ids, anything else opens Skills (T-02) |
+| Secret handling | No secret in the site | No API, key or password; checker W2 passes; hosting and GitHub passwords are only in my password manager |
+| Authentication (`none`, or the threat model) | none | A public one-page profile with nothing private behind it; threats are scraping of the e-mails (assembled by JavaScript, NFR-05) and injected scripts (Content-Security-Policy `default-src 'self'`) |
+| Graceful failure | Done | If i18n.js does not load, the page stays in Russian and the tabs still work (T-11); an unknown hash opens Skills (T-02); stale cached files fixed with ?v= (T-13, T-15) |
+| Backup of source files | Done | All source files are in GitHub, UtroAme/se-practice, branch tsis-01; the hosting copy can be re-uploaded from site/ |
 
 ---
 
