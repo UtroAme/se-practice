@@ -1,0 +1,35 @@
+@startuml component
+' Structure: component diagram of the static site (TSIS-01)
+skinparam componentStyle rectangle
+
+node "Visitor's browser" {
+  component "index.html\n(semantic markup,\nelements with data-i18n keys)" as HTML
+  component "css/style.css\n(layout, theme,\nresponsive rules)" as CSS
+  component "js/i18n.js\n(texts: kk, ru, en\nin one object by key)" as I18N
+  component "js/main.js\n(tab switching,\nlanguage switching,\ne-mail assembly)" as MAIN
+  database "localStorage\n(chosen language)" as LS
+  component "URL hash\n(#skills, #games…)" as HASH
+}
+
+node "InfinityFree (HTTPS)" as HOST {
+  folder "htdocs/" as HT
+}
+
+cloud "External links" {
+  component "GitHub" as GH
+  component "Telegram" as TG
+  component "Steam" as ST
+  component "Sketchfab / Google Drive" as SK
+}
+
+HT ..> HTML : serves
+HTML --> CSS : styles
+HTML --> MAIN : loads
+MAIN --> I18N : reads texts
+MAIN --> LS : saves / reads language
+MAIN --> HASH : saves / reads active tab
+HTML ..> GH
+HTML ..> TG
+HTML ..> ST
+HTML ..> SK
+@enduml

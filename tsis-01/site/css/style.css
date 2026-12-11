@@ -1,0 +1,484 @@
+:root {
+  --bg: #1f2128;
+  --card: #2b2d35;
+  --card-soft: #33363f;
+  --text: #eef0f6;
+  --text-dim: #c3c6d4;
+  --lilac: #b89ce6;
+  --purple: #8a6bc9;
+  --bar-blue: #a9d4f5;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 24px 16px 32px;
+}
+
+/* ---------- Profile card / left panel ---------- */
+
+.profile-card {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.left-panel {
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: visible;
+  position: relative;
+  padding-bottom: 28px;
+}
+
+.banner {
+  position: relative;
+  height: 120px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: linear-gradient(135deg, #8a6bc9 0%, #b89ce6 60%, #cdb4f0 100%);
+  overflow: hidden;
+}
+
+.banner-circle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.banner-circle-1 {
+  width: 180px;
+  height: 180px;
+  top: -70px;
+  left: -40px;
+}
+
+.banner-circle-2 {
+  width: 120px;
+  height: 120px;
+  bottom: -50px;
+  right: 30px;
+}
+
+.banner-circle-3 {
+  width: 60px;
+  height: 60px;
+  top: 20px;
+  right: 120px;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.emblem-wrap {
+  width: 104px;
+  height: 104px;
+  margin: -52px auto 0;
+  position: relative;
+  z-index: 1;
+}
+
+.emblem {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.identity {
+  text-align: center;
+  padding: 12px 20px 0;
+}
+
+.name {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.badges {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  background: rgba(184, 156, 230, 0.16);
+  color: #d9c8f5; /* 6.5:1 on the badge background (Lighthouse contrast fix) */
+  border: 1px solid rgba(184, 156, 230, 0.5);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--card-soft);
+  border-left: 3px solid var(--lilac);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.meta-line {
+  margin-top: 10px;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.about {
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+
+/* ---------- Contacts ---------- */
+
+.contacts {
+  padding: 20px 20px 0;
+}
+
+.contacts h2 {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lilac);
+  margin-bottom: 10px;
+}
+
+.contact-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contact-list a,
+.email-item a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.9rem;
+  word-break: break-all;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.contact-list a:hover,
+.email-item a:hover {
+  background: var(--card-soft);
+  color: var(--lilac);
+}
+
+.contact-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--lilac);
+}
+
+/* ---------- Right panel: tabs ---------- */
+
+.right-panel {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-height: 420px;
+}
+
+.tabs-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--card-soft);
+  padding-bottom: 12px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: var(--card-soft);
+}
+
+.tab.is-active {
+  color: var(--text);
+  background: rgba(184, 156, 230, 0.18);
+  box-shadow: inset 0 -2px 0 var(--lilac);
+}
+
+.lang-switch {
+  display: flex;
+  gap: 4px;
+}
+
+.lang-btn {
+  background: transparent;
+  border: 1px solid var(--card-soft);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.lang-btn:hover {
+  color: var(--text);
+  border-color: var(--lilac);
+}
+
+.lang-btn.is-active {
+  background: #7656b8; /* 5.5:1 with white text (Lighthouse contrast fix) */
+  border-color: #7656b8;
+  color: #ffffff;
+}
+
+/* ---------- Panels ---------- */
+
+.panel {
+  padding: 20px 4px 4px;
+  animation: panelIn 0.3s ease;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.panel h2 {
+  font-size: 1.15rem;
+  margin-bottom: 16px;
+}
+
+.panel h3 {
+  font-size: 1rem;
+  color: var(--lilac);
+  margin: 24px 0 10px;
+}
+
+.panel p {
+  color: var(--text-dim);
+  font-size: 0.92rem;
+}
+
+/* ---------- Skills ---------- */
+
+.skill {
+  margin-bottom: 14px;
+}
+
+.skill-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+}
+
+.skill-percent {
+  color: var(--text-dim);
+}
+
+.skill-track {
+  height: 10px;
+  background: var(--card-soft);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.skill-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--bar-blue);
+  border-radius: 999px;
+  transition: width 1s ease;
+}
+
+/* ---------- Languages ---------- */
+
+.lang-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.lang-list li {
+  background: var(--card-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lang-level {
+  color: var(--lilac);
+  font-weight: 600;
+}
+
+/* ---------- Hobbies / games ---------- */
+
+.hobby-list,
+.game-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hobby-list li,
+.game-list li {
+  background: var(--card-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.92rem;
+  border-left: 3px solid var(--lilac);
+}
+
+.steam-link,
+.project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--lilac);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.steam-link:hover,
+.project-link:hover {
+  color: #d9c6f7;
+  text-decoration: underline;
+}
+
+/* ---------- Projects ---------- */
+
+.project-card {
+  background: var(--card-soft);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+}
+
+.project-card h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.project-card p {
+  margin-bottom: 4px;
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  margin-top: 24px;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+}
+
+.site-footer p {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ---------- Focus visibility ---------- */
+
+a:focus-visible,
+button:focus-visible,
+[role="tab"]:focus-visible,
+[role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 767px) {
+  .profile-card {
+    grid-template-columns: 1fr;
+  }
+
+  .right-panel {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .page {
+    padding: 12px 10px 24px;
+  }
+
+  .tab {
+    padding: 7px 10px;
+    font-size: 0.82rem;
+  }
+
+  .name {
+    font-size: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
