@@ -122,7 +122,7 @@ is optional: a question you asked me, and the answer, if any.
 | CP2 Design | 2026-12-10 | 3cea725 | none | Sitemap, desktop and mobile wireframes, use-case and component diagrams in PlantUML, architecture with the language switch, three design decisions; FR-06 now lists the games, FR-08 the two e-mail addresses |
 | CP3 Prototype | 2026-12-10 | adfd7a0 | none | First AI output from Bolt committed unchanged (e81595f); clean-up of Vite leftovers and Bolt meta tags; §4.5 and §5 filled; the site uploaded to InfinityFree htdocs and opened over HTTPS at https://utroame-portfolio.infinityfree.io (first load in my Chrome showed a cached 403 from before the upload; it worked after the upload) |
 | CP4 Quality | 2026-12-10 | 9af6749 | none | Agentic review R1–R12 with my decisions (7 accepted, 2 corrected, 3 rejected) and the fixes: translated name, badges and meta line, Kazakh typo and surname spelling, `div` instead of `header` around `main`, CSP, favicon request removed, i18n.js guard, nav label; §8 filled; executed tests, automated checks and translations table |
-| CP5 Launch | | | | |
+| CP5 Launch | 2026-12-11 | CP5_HASH | none | After CP4 (9af6749) and its follow-up 51c89ad (refactor, HTTPS redirect, T-16): screenshots in evidence/, the launch record §9, the reflection §10, AI_USAGE.md, submission.yml, release tag tsis-01-release |
 
 ---
 
@@ -490,11 +490,11 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 | | |
 | --- | --- |
 | Public URL (https://…) | https://utroame-portfolio.infinityfree.io |
-| Final commit | |
-| Release tag | |
-| Launch date | |
-| Hosting limitations | |
-| Known limitations | |
+| Final commit | 51c89ad (site/ has not changed since; the files on InfinityFree are the files of this commit) |
+| Release tag | tsis-01-release |
+| Launch date | 2026-12-11 |
+| Hosting limitations | InfinityFree free plan: a JavaScript bot check sends tools to ?i=1 / ?i=2, so the W3C validators cannot fetch the site by URL and Lighthouse cannot compute SEO; plain http:// was not redirected (fixed with .htaccess and a check in main.js); browsers keep old CSS and JS, so the links carry ?v= and every update needs a new number |
+| Known limitations | No link to my 3D models yet (FR-12, AC-02, T-07 FAIL); mobile Lighthouse Performance 81 instead of 90 (NFR-06); with JavaScript off the e-mails are not shown and the page stays in Russian (my decision R10); my own skill percentages are self-estimates |
 
 ### 9.2 Checks on the deployed site
 
@@ -502,11 +502,11 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 
 | Check | Result | Note |
 | --- | --- | --- |
-| Every language | | |
-| Every navigation path | | |
-| Every asset (images, fonts, styles) | | |
-| Every form | | |
-| Mobile layout | | |
+| Every language | PASS | KK, RU and EN switch every text, the title, the description and `lang` on the public URL, and keep the tab (T-03, T-04, T-05) |
+| Every navigation path | PASS | All four tabs, direct links #skills, #hobbies, #games, #projects, an unknown hash, http:// → https:// (T-01, T-02, T-16) |
+| Every asset (images, fonts, styles) | PASS | css/style.css, js/i18n.js, js/main.js load with ?v=; the emblem and icons are inline SVG; no web font; no 404 and no console error (T-12, T-15) |
+| Every form | PASS | The site has no form; the contact links (Telegram, GitHub, two mailto links) work (T-08, T-09) |
+| Mobile layout | PASS | 360 px in Chromium and an iPhone in Safari: one column, no horizontal scroll (T-06, T-14) |
 
 ### 9.3 Checks I am keeping as FAIL or ERROR
 
@@ -514,6 +514,9 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
+| none | The checker run is clean. The tests I keep as FAIL in §7.2 are T-07 (no link to my 3D models yet, FR-12 is `could`) and T-13 (the stale cache, fixed and re-tested in T-15) |
+
+--- | --- |
 | | |
 
 ---
@@ -528,3 +531,18 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
      lang/kk.json, ru.json and en.json made ..." -->
 
 <!-- Write your reflection below this line -->
+
+What changed from the first prompt to launch: at first sight the first version from Bolt was quite good. Of course I would have worked more on the style, but I do not have much time. I would also have added a project with my Blender models, but for the same reason I declined it. There were problems with the translation: the information "KBTU SITE IS" did not change in the other languages, and there was also a problem with Kazakh: even though the Kazakh words were simple, Bolt still managed to make a mistake. In the back end there were parts that were duplicated.
+
+Next, the review. R5: the repository says the project was done in a team, although it is my personal work; the commits confirm it, and my teammates also went off to retakes. R10: I did not really want my information to be collected by bots. I realise that I have already given my data to an AI chat, but still, so that other collectors do not get it.
+
+Before every commit I had to check by hand the whole part and the interface of the site, so that everything worked and the translation was correct (yes, there may still be mistakes, but I tried to keep them to a minimum). The Lighthouse tests on desktop were full marks, and on a mobile device the site basically did everything well too: the page loaded in 1.6 seconds, within my 2 seconds; only the Performance score was 81 instead of my 90 (because of the anti-bot check). The W3C test by http did not work either, because it was sent to a 500 error, that is, because of the security. What turned out to be unexpected was the opening of the site by my friend. It turned out that the site opens over http, which is quite unsafe even if the site has no injections. This was fixed: now it redirects to https.
+
+Unfortunately I do not have enough time to build the part about 3D modeling; maybe I will finish it in the future.
+
+I was also annoyed by how the free hosting works: the problem that W3C could not see it, and most of all how the site cache and its versions work. I had to update index.html several times just to update the site and check it.
+
+About working with AI: I understand that my work will be checked by another person and by AI, so I am afraid of the human factor and of mistakes; for that reason I use AI for rephrasing and for checking. Of course I have to check both myself and the work of the AI three times.
+
+If I started again, I would take the http and https issue into account from the start, and I would also make the style myself and upload it as a vector image, so that the AI does not just read a picture and the site is exactly the way I want.
+
