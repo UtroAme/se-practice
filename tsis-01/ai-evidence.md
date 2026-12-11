@@ -329,23 +329,67 @@ This was the first time I used InfinityFree, so I uploaded the files to the root
 
 | | |
 | --- | --- |
-| Phase (planning / implementation / testing / debugging / refactoring / review) | |
-| Tool and model | |
-| Date | |
-| Context given (files, requirements, constraints) | |
+| Phase (planning / implementation / testing / debugging / refactoring / review) | refactoring |
+| Tool and model | Claude (claude.ai), model Claude Opus 5.5 (claude-opus-5-5) |
+| Date | 2026-12-11 |
+| Context given (files, requirements, constraints) | site/js/main.js after CP4 (the four repeated loops), the rule "without changing behaviour", the existing tests T-01…T-15 |
 
 ### Prompt
 
 ```text
-(paste here)
+Refactor site/js/main.js: replace the repeated `Array.prototype.forEach.call(document.querySelectorAll(...))` with one small helper function, without changing behaviour. Show what changed and how you checked that nothing broke.
 ```
 
 ### Response
 
 ```text
-(paste here)
+[formatting note: the code fences inside the response are written as ''' instead of three backticks so that this markdown block stays valid; nothing else is changed]
+[tool calls: listed the loops in site/js/main.js, applied the edits, ran node --check, ran a before/after comparison in headless Chromium (Playwright), re-ran the unknown-section notice test, wrote site/js/main.js and site/index.html]
+
+Рефакторинг готов, `site/js/main.js` и `site/index.html` в твоей папке обновлены.
+
+**Что изменилось.** Добавлена одна маленькая функция-помощник. Четыре одинаковых цикла теперь вызывают её:
+
+'''js
+/* Run fn for every element that matches selector inside root (document by default). */
+function each(selector, fn, root) {
+  Array.prototype.forEach.call((root || document).querySelectorAll(selector), fn);
+}
+'''
+
+| Где | Было | Стало |
+|---|---|---|
+| `fillBars` | `var fills = panel.querySelectorAll(".skill-fill"); Array.prototype.forEach.call(fills, function (fill) {…});` | `each(".skill-fill", function (fill) {…}, panel);` |
+| `applyLang`: тексты | `Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), …)` | `each("[data-i18n]", …)` |
+| `applyLang`: кнопки | `Array.prototype.forEach.call(document.querySelectorAll(".lang-btn"), …)` | `each(".lang-btn", …)` |
+| Обработчики кликов | `Array.prototype.forEach.call(document.querySelectorAll(".lang-btn"), …)` | `each(".lang-btn", …)` |
+
+Длинная конструкция осталась только внутри помощника. Строку `var tabs = Array.prototype.slice.call(…)` я не трогала: там нужен настоящий массив (дальше используются `tabs[next]` и `tabs.length`), а не перебор. Это другая задача.
+
+**Как проверила, что ничего не сломалось.**
+1. `node --check js/main.js`: синтаксических ошибок нет.
+2. Поведение **до и после** сравнивала в headless Chromium на одной и той же странице. Подставляла старый и новый `main.js` и делала одинаковые пять шагов: EN → вкладка Игры → KK → вкладка Навыки → RU. После каждого шага снимала `lang`, адрес, заголовок вкладки, все тексты с `data-i18n`, состояние кнопок языка (`aria-pressed`) и ширину полосок навыков.
+   - **Результат:** все 5 снимков совпали (`identical: True`), ошибок JavaScript нет ни до, ни после. Полоски в конце: `70%, 80%, 70%, 70%, 30%`.
+3. Повторно прогнала тест сообщения о неизвестном разделе: на трёх языках работает, через 6 секунд исчезает, ошибок нет.
+
+Версию в `index.html` я подняла до `main.js?v=6`, чтобы браузеры взяли новый файл.
+
+---
+
+**Дальше:**
+1. Залей на InfinityFree `index.html`, `js/main.js` и `.htaccess`, если ещё не залила, и напиши «залила». Я проверю редирект на HTTPS (T-16).
+2. Напиши 2–3 предложения оценки к этому обмену (Exchange 6): было ли изменение понятным и полезным, проверила ли ты сама. Я переведу, вставлю и закрою A1.
+3. Закоммить:
+'''
+git add tsis-01
+git commit -m "tsis-01: refactor main.js loops into each() helper, HTTPS redirect"
+git push
+'''
 ```
 
 ### My evaluation
 
 <!-- Write below this line -->
+
+The code became more readable: the long call was shortened, and now the helper can be used several times without writing the huge part again.
+

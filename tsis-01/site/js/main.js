@@ -13,6 +13,11 @@
 
   /* ---------- Tabs ---------- */
 
+  /* Run fn for every element that matches selector inside root (document by default). */
+  function each(selector, fn, root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll(selector), fn);
+  }
+
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
   var panels = TAB_IDS.map(function (id) {
     return document.getElementById("panel-" + id);
@@ -91,15 +96,14 @@
   function fillBars(panel) {
     if (!panel || panel.dataset.filled === "1") return;
     panel.dataset.filled = "1";
-    var fills = panel.querySelectorAll(".skill-fill");
-    Array.prototype.forEach.call(fills, function (fill) {
+    each(".skill-fill", function (fill) {
       var skill = fill.closest(".skill");
       var value = parseInt(skill.dataset.skillValue, 10) || 0;
       /* Start at 0, then animate to the target width on the next frame. */
       window.requestAnimationFrame(function () {
         fill.style.width = value + "%";
       });
-    });
+    }, panel);
   }
 
   /* ---------- Language ---------- */
@@ -119,7 +123,7 @@
     var desc = document.querySelector('meta[name="description"]');
     if (desc && t(dict, "doc_description")) desc.setAttribute("content", dict.doc_description);
 
-    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
+    each("[data-i18n]", function (el) {
       var text = t(dict, el.dataset.i18n);
       if (text !== null) el.textContent = text;
     });
@@ -135,7 +139,7 @@
     var langGroup = document.querySelector(".lang-switch");
     if (langGroup) langGroup.setAttribute("aria-label", dict.lang_label || "");
 
-    Array.prototype.forEach.call(document.querySelectorAll(".lang-btn"), function (btn) {
+    each(".lang-btn", function (btn) {
       var active = btn.dataset.lang === lang;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", active ? "true" : "false");
@@ -154,7 +158,7 @@
     return null;
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll(".lang-btn"), function (btn) {
+  each(".lang-btn", function (btn) {
     btn.addEventListener("click", function () {
       applyLang(btn.dataset.lang);
     });
